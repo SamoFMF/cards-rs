@@ -1,0 +1,8 @@
+[package]
+name = "cards"
+version = "0.1.0"
+edition = "2024"
+authors = ["Samo Metlicar"]
+description = "Card game library."
+
+[dependencies]
