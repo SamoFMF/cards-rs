@@ -8,7 +8,7 @@ use cards::schnapsen::r#move::SchnapsenMove;
 use cards::schnapsen::result::RoundPlayResult;
 use cards::schnapsen::rules::round::SchnapsenRoundRules;
 use cards::schnapsen::state::SchnapsenState;
-use cards::state::common::TrumpState;
+use cards::state::common::{DeckState, TrumpState};
 use cards::state::game::GameState;
 use cards::state::player::PlayerState;
 
@@ -77,6 +77,9 @@ fn main() {
 
         println!("\nPlayer {current_player_idx}'s turn:");
         println!("Your hand:\n{player_hand:?}");
+
+        let deck_size = game_state.get_deck().len();
+        println!("Deck size: {deck_size}");
 
         let legal_moves = SchnapsenRoundRules::get_legal_moves(&mut game_state, current_player_idx);
         println!("Legal moves:\n{legal_moves:?}");

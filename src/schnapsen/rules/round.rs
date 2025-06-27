@@ -36,16 +36,9 @@ impl SchnapsenRoundRules {
             + TrumpState<Card = SchnapsenCard, Player = P>
             + DeckState<Card = SchnapsenCard>,
     {
-        let can_draw = if TrumpState::is_closed(state) {
-            false
-        } else {
-            DeckState::get_deck(state).len() == 0
-        };
-
-        can_draw
-            || GameState::get_players(state)
-                .iter()
-                .all(|player| PlayerState::get_hand(player).len() == 0)
+        GameState::get_players(state)
+            .iter()
+            .all(|player| PlayerState::get_hand(player).len() == 0)
     }
 }
 
@@ -88,7 +81,7 @@ where
 
     fn get_player_score(state: &S, player: usize) -> Self::Score {
         let player = &GameState::get_players(state)[player];
-        let mut score = PlayerState::get_hand(player)
+        let mut score = CapturedCardsState::get_captured_cards(player)
             .iter()
             .map(|card| card.get_score())
             .sum();
