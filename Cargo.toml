@@ -6,3 +6,4 @@ authors = ["Samo Metlicar"]
 description = "Card game library."
 
 [dependencies]
+rand = "0.9.0"

@@ -1,4 +1,5 @@
 use crate::card::Card;
+use crate::card::common::CommonCard;
 use crate::state::game::GameState;
 
 pub trait CapturedCardsState {
@@ -37,14 +38,22 @@ pub trait DeckState {
         cards
     }
 
+    fn shuffle(&mut self);
+
     // todo: You might consider adding add_card_to_deck(&mut self, card: Self::Card) or
     //  shuffle_deck(&mut self) methods to this trait if those are common deck operations you
     //  want to standardize. extend_deck(&mut self, cards: Vec<Self::Card>) could also be useful.
 }
 
-pub trait TrumpState: GameState {
-    fn get_trump_card(&self) -> &Self::Card;
-    fn swap_trump_card(&mut self, card: Self::Card) -> Self::Card;
+pub trait TrumpState: GameState
+where
+    <Self as GameState>::Card: CommonCard,
+{
+    fn get_trump_suit(&self) -> &<Self::Card as CommonCard>::Suit;
+    fn set_trump_suit(&mut self, suit: <Self::Card as CommonCard>::Suit);
+    fn get_trump_card(&self) -> Option<&Self::Card>;
+    fn take_trump_card(&mut self) -> Option<Self::Card>;
+    fn swap_trump_card(&mut self, card: Self::Card) -> Option<Self::Card>;
     fn is_closed(&self) -> bool;
     fn update_is_closed(&mut self, is_closed: bool);
 }

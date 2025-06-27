@@ -1,11 +1,14 @@
+use std::fmt::Debug;
 use crate::r#move::Move;
 use crate::state::game::GameState;
 
 pub trait GameRules<S: GameState> {
     type Move: Move<S::Card>;
     type PlayMoveResult;
-    type Error: From<Self::Move>;
+    type Error: From<Self::Move> + Debug;
     type Score: Copy + PartialEq;
+
+    fn start(state: &mut S, dealer: usize);
 
     fn next_player(state: &mut S) -> Option<usize> {
         let next_player_idx = state

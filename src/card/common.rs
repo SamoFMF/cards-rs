@@ -9,7 +9,7 @@ pub enum Suit {
 }
 
 pub trait CommonCard: Card {
-    type Suit: PartialEq;
+    type Suit: Clone + PartialEq;
     type Rank: PartialEq;
 
     fn get_suit(&self) -> &Self::Suit;

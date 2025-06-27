@@ -5,6 +5,7 @@ pub enum TrickPlayResult {
     Over(usize),
 }
 
+#[derive(Debug)]
 pub enum RoundPlayResult {
     Continue,
     Over(usize), // todo: vec of points? What is player closed stock etc.?

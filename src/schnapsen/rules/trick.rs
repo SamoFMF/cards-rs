@@ -19,9 +19,13 @@ impl SchnapsenTrickRules {
             + TrickState<Card = SchnapsenCard, Player = P>
             + TrumpState<Card = SchnapsenCard, Player = P>,
     {
-        let trump_suit = TrumpState::get_trump_card(state).suit;
+        let trump_suit = TrumpState::get_trump_suit(state).clone();
         let trick = TrickState::clear_trick(state);
-        let winner = Self::get_trick_winner(&trick, trump_suit);
+        let mut winner = Self::get_trick_winner(&trick, trump_suit);
+
+        // Shift winner based on current player (last to make a move) | (c + w + 1) % n
+        winner += GameState::get_current_player_idx(state).unwrap() + 1;
+        winner %= GameState::get_player_count(state);
 
         CapturedCardsState::add_captured_cards(
             &mut GameState::get_mut_players(state)[winner],
@@ -65,6 +69,12 @@ where
     type PlayMoveResult = TrickPlayResult;
     type Error = SchnapsenError<SchnapsenCard, Self::Move>;
     type Score = <SchnapsenCard as Card>::Score;
+
+    #[allow(unused_variables)]
+    fn start(state: &mut S, dealer: usize) {
+        unimplemented!("Game cannot be started at this level.");
+    }
+
 
     #[allow(unused_variables)]
     fn get_player_score(state: &S, player: usize) -> Self::Score {
@@ -113,7 +123,7 @@ where
 
                 if state.get_deck().len() > 2
                     && card.rank == SchnapsenValue::Jack
-                    && card.suit == state.get_trump_card().suit
+                    && &card.suit == state.get_trump_suit()
                 {
                     moves.push(SchnapsenMove::TrumpSwap);
                 }
@@ -137,7 +147,7 @@ where
                 PlayerState::remove_card(state.get_mut_current_player().unwrap(), &card);
                 TrickState::play_card(state, card);
 
-                if !TrickState::get_trick_cards(state).len() != GameState::get_players(state).len()
+                if TrickState::get_trick_cards(state).len() != GameState::get_player_count(state)
                 {
                     TrickPlayResult::NextPlayer
                 } else {
@@ -149,11 +159,11 @@ where
                 TrickPlayResult::Marriage
             }
             SchnapsenMove::TrumpSwap => {
-                let suit = TrumpState::get_trump_card(state).suit;
+                let suit = TrumpState::get_trump_suit(state).clone();
                 let card = SchnapsenCard::new(suit, SchnapsenValue::Jack);
 
                 PlayerState::remove_card(state.get_mut_current_player().unwrap(), &card);
-                let card = TrumpState::swap_trump_card(state, card);
+                let card = TrumpState::swap_trump_card(state, card).unwrap();
                 PlayerState::add_card_to_hand(state.get_mut_current_player().unwrap(), card);
 
                 TrickPlayResult::Continue

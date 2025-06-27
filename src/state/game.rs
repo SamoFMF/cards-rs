@@ -5,6 +5,8 @@ pub trait GameState {
     type Card: Card;
     type Player: PlayerState;
 
+    fn get_player_count(&self) -> usize;
+
     fn get_players(&self) -> &[Self::Player];
 
     fn get_mut_players(&mut self) -> &mut Vec<Self::Player>;

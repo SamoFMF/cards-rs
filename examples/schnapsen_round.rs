@@ -1,0 +1,113 @@
+use std::io;
+use std::io::Write;
+
+use cards::card::common::Suit;
+use cards::rules::GameRules;
+use cards::schnapsen::card::{SchnapsenCard, SchnapsenValue};
+use cards::schnapsen::r#move::SchnapsenMove;
+use cards::schnapsen::result::RoundPlayResult;
+use cards::schnapsen::rules::round::SchnapsenRoundRules;
+use cards::schnapsen::state::SchnapsenState;
+use cards::state::common::TrumpState;
+use cards::state::game::GameState;
+use cards::state::player::PlayerState;
+
+fn parse_suit(suit: &str) -> Option<Suit> {
+    match suit {
+        "h" => Some(Suit::Hearts),
+        "d" => Some(Suit::Diamonds),
+        "s" => Some(Suit::Spades),
+        "c" => Some(Suit::Clubs),
+        _ => None,
+    }
+}
+
+fn parse_rank(rank: &str) -> Option<SchnapsenValue> {
+    match rank {
+        "a" => Some(SchnapsenValue::Ace),
+        "t" => Some(SchnapsenValue::Ten),
+        "k" => Some(SchnapsenValue::King),
+        "q" => Some(SchnapsenValue::Queen),
+        "j" => Some(SchnapsenValue::Jack),
+        _ => None,
+    }
+}
+
+fn parse_move_input(input: &str) -> Option<SchnapsenMove<SchnapsenCard>> {
+    match input {
+        "cs" => Some(SchnapsenMove::CloseStock),
+        "ts" => Some(SchnapsenMove::TrumpSwap),
+        _ => {
+            if input.len() != 2 {
+                None
+            } else if input.starts_with("m") {
+                parse_suit(&input[1..]).map(|suit| SchnapsenMove::Marriage(suit))
+            } else {
+                let suit = parse_suit(&input[..1]);
+                let rank = parse_rank(&input[1..]);
+                suit.zip(rank)
+                    .map(|(suit, rank)| SchnapsenCard::new(suit, rank))
+                    .map(|card| SchnapsenMove::Card(card))
+            }
+        }
+    }
+}
+
+fn get_user_input(prompt: &str) -> String {
+    println!("{prompt}");
+    io::stdout().flush().unwrap();
+    let mut input = String::new();
+    io::stdin().read_line(&mut input).unwrap();
+    input.trim().to_string()
+}
+
+fn main() {
+    println!("--- Starting Schnapsen Single Round Example ---");
+
+    let mut game_state = SchnapsenState::<SchnapsenCard>::new(0, 2);
+    SchnapsenRoundRules::start(&mut game_state, 1);
+
+    println!("\nRound has started");
+    println!("Initial trump card: {:?}", game_state.get_trump_card());
+
+    loop {
+        let current_player_idx = game_state.get_current_player_idx().unwrap();
+        let current_player = game_state.get_current_player().unwrap();
+        let player_hand = current_player.get_hand();
+
+        println!("\nPlayer {current_player_idx}'s turn:");
+        println!("Your hand:\n{player_hand:?}");
+
+        let legal_moves = SchnapsenRoundRules::get_legal_moves(&mut game_state, current_player_idx);
+        println!("Legal moves:\n{legal_moves:?}");
+
+        let played_move: SchnapsenMove<SchnapsenCard>;
+        loop {
+            let input = get_user_input("Enter your move: ");
+            let Some(r#move) = parse_move_input(&input) else {
+                println!("Failed to parse move. Please try again.");
+                continue;
+            };
+
+            if legal_moves.contains(&r#move) {
+                played_move = r#move;
+                break;
+            } else {
+                println!("Invalid move. Please try again.");
+            }
+        }
+
+        println!("Player {current_player_idx} attempts to play: {played_move:?}");
+        let move_result =
+            SchnapsenRoundRules::play_move(&mut game_state, current_player_idx, played_move).unwrap();
+
+        println!("Move result: {move_result:?}");
+        match move_result {
+            RoundPlayResult::Continue => {}
+            RoundPlayResult::Over(winner) => {
+                println!("Round over. Winner: {winner}");
+                break;
+            }
+        }
+    }
+}

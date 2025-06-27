@@ -11,6 +11,10 @@ pub trait PlayerState {
         self.get_mut_hand().push(card);
     }
 
+    fn add_cards_to_hand(&mut self, cards: Vec<Self::Card>) {
+        self.get_mut_hand().extend(cards.into_iter());
+    }
+
     fn remove_card(&mut self, card: &Self::Card) -> Option<Self::Card> {
         self.get_hand()
             .iter()

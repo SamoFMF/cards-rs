@@ -1,18 +1,42 @@
-use crate::card::Card;
+use rand::prelude::SliceRandom;
+
+use crate::card::common::CommonCard;
+use crate::deck::Deck;
 use crate::schnapsen::player::SchnapsenPlayer;
 use crate::state::common::{DeckState, TrickState, TrumpState};
 use crate::state::game::GameState;
 
-pub struct SchnapsenState<C: Card> {
+pub struct SchnapsenState<C: CommonCard> {
     current_player: Option<usize>,
     players: Vec<SchnapsenPlayer<C>>,
     deck: Vec<C>,
     trick: Vec<C>,
-    trump_card: C,
+    trump_card: Option<C>,
+    trump_suit: C::Suit,
     is_closed: bool,
 }
 
-impl<C: Card + Copy> SchnapsenState<C> {
+impl<C: CommonCard + Deck> SchnapsenState<C> {
+    pub fn new(starting_player: usize, num_players: usize) -> Self {
+        let players = (0..num_players)
+            .into_iter()
+            .map(|_| SchnapsenPlayer::new())
+            .collect();
+
+        let deck = C::new();
+        let trump_suit = deck.last().unwrap().get_suit().clone();
+
+        Self {
+            current_player: Some(starting_player),
+            players,
+            deck,
+            trick: vec![],
+            trump_card: None,
+            trump_suit,
+            is_closed: false,
+        }
+    }
+
     #[cfg(test)]
     pub fn new_test(
         current_player: Option<usize>,
@@ -22,20 +46,26 @@ impl<C: Card + Copy> SchnapsenState<C> {
         trump_card: C,
         is_closed: bool,
     ) -> Self {
+        let trump_suit = trump_card.get_suit().clone();
         Self {
             current_player,
             players,
             deck,
             trick,
             trump_card,
+            trump_suit,
             is_closed,
         }
     }
 }
 
-impl<C: Card> GameState for SchnapsenState<C> {
+impl<C: CommonCard> GameState for SchnapsenState<C> {
     type Card = C;
     type Player = SchnapsenPlayer<C>;
+
+    fn get_player_count(&self) -> usize {
+        self.players.len()
+    }
 
     fn get_players(&self) -> &[Self::Player] {
         &self.players
@@ -63,9 +93,8 @@ impl<C: Card> GameState for SchnapsenState<C> {
     }
 }
 
-impl<C: Card> DeckState for SchnapsenState<C> {
+impl<C: CommonCard> DeckState for SchnapsenState<C> {
     type Card = C;
-
 
     fn get_deck(&self) -> &[Self::Card] {
         &self.deck
@@ -74,16 +103,31 @@ impl<C: Card> DeckState for SchnapsenState<C> {
     fn get_mut_deck(&mut self) -> &mut Vec<Self::Card> {
         &mut self.deck
     }
+
+    fn shuffle(&mut self) {
+        self.deck.shuffle(&mut rand::rng());
+    }
 }
 
-impl<C: Card> TrumpState for SchnapsenState<C> {
-
-    fn get_trump_card(&self) -> &Self::Card {
-        &self.trump_card
+impl<C: CommonCard> TrumpState for SchnapsenState<C> {
+    fn get_trump_suit(&self) -> &<Self::Card as CommonCard>::Suit {
+        &self.trump_suit
     }
 
-    fn swap_trump_card(&mut self, card: Self::Card) -> Self::Card {
-        std::mem::replace(&mut self.trump_card, card)
+    fn set_trump_suit(&mut self, suit: <Self::Card as CommonCard>::Suit) {
+        self.trump_suit = suit;
+    }
+
+    fn get_trump_card(&self) -> Option<&Self::Card> {
+        self.trump_card.as_ref()
+    }
+
+    fn take_trump_card(&mut self) -> Option<Self::Card> {
+        self.trump_card.take()
+    }
+
+    fn swap_trump_card(&mut self, card: Self::Card) -> Option<Self::Card> {
+        self.trump_card.replace(card)
     }
 
     fn is_closed(&self) -> bool {
@@ -95,7 +139,7 @@ impl<C: Card> TrumpState for SchnapsenState<C> {
     }
 }
 
-impl<C: Card> TrickState for SchnapsenState<C> {
+impl<C: CommonCard> TrickState for SchnapsenState<C> {
     fn get_trick_cards(&self) -> &[Self::Card] {
         &self.trick
     }
@@ -108,61 +152,3 @@ impl<C: Card> TrickState for SchnapsenState<C> {
         std::mem::take(&mut self.trick)
     }
 }
-
-// impl<C: Card> State for SchnapsenState<C> {
-//     type Card = C;
-//
-//     fn get_discard_piles(&self) -> &[Vec<Self::Card>] {
-//         // self.players.iter().map(|player| &player.tricks).collect()
-//         todo!()
-//     }
-//
-//     fn get_mut_discard_piles(&mut self) -> &mut [Vec<Self::Card>] {
-//         // self.players.iter_mut().map(|player| &mut player.tricks).collect()
-//         todo!()
-//     }
-//
-//     fn get_current_player(&self) -> usize {
-//         self.current_player
-//     }
-//
-//     fn set_current_player(&mut self, player: usize) {
-//         self.current_player = player;
-//     }
-// }
-//
-// impl<C: Card> HandState for SchnapsenState<C> {
-//     fn get_hands(&self) -> &[Vec<Self::Card>] {
-//         // self.players.iter().map(|player| &player.hand).collect()
-//         todo!()
-//     }
-//
-//     fn get_mut_hands(&mut self) -> &mut [Vec<Self::Card>] {
-//         // self.players.iter_mut().map(|player| &mut player.hand).collect()
-//         todo!()
-//     }
-// }
-//
-// impl<C: Card> DeckState for SchnapsenState<C> {
-//     fn get_decks(&self) -> &[Vec<Self::Card>] {
-//         std::slice::from_ref(&self.deck)
-//     }
-//
-//     fn get_mut_decks(&mut self) -> &mut [Vec<Self::Card>] {
-//         std::slice::from_mut(&mut self.deck)
-//     }
-// }
-//
-// impl<C: Card> TrickState for SchnapsenState<C> {
-//     fn get_trick_cards(&self) -> &[Self::Card] {
-//         &self.trick
-//     }
-//
-//     fn push_card(&mut self, card: Self::Card) {
-//         self.trick.push(card);
-//     }
-//
-//     fn clear_trick(&mut self) {
-//         self.trick.clear();
-//     }
-// }

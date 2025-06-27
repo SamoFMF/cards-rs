@@ -1,5 +1,6 @@
 use crate::card::Card;
 use crate::card::common::{CommonCard, Suit};
+use crate::deck::Deck;
 
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct SchnapsenCard {
@@ -40,5 +41,30 @@ impl CommonCard for SchnapsenCard {
 
     fn get_rank(&self) -> &Self::Rank {
         &self.rank
+    }
+}
+
+impl Deck for SchnapsenCard {
+    fn new() -> Vec<Self>
+    where
+        Self: Sized,
+    {
+        let suits = [Suit::Diamonds, Suit::Spades, Suit::Hearts, Suit::Clubs];
+        let values = [
+            SchnapsenValue::Ace,
+            SchnapsenValue::Ten,
+            SchnapsenValue::King,
+            SchnapsenValue::Queen,
+            SchnapsenValue::Jack,
+        ];
+
+        let mut deck = Vec::with_capacity(suits.len() * values.len());
+        for suit in suits {
+            for value in values {
+                deck.push(SchnapsenCard::new(suit, value));
+            }
+        }
+
+        deck
     }
 }
