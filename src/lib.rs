@@ -1,7 +1,8 @@
 pub mod card;
 pub mod r#move;
-pub mod state;
 pub mod rules;
+pub mod schnapsen;
+pub mod state;
 
 pub fn add(left: u64, right: u64) -> u64 {
     left + right

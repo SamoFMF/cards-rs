@@ -1,7 +1,9 @@
 use std::fmt::Debug;
 
-pub trait Card {
-    type Score: Debug + Default + Eq + PartialEq + PartialOrd + Ord + Copy;
+pub mod common;
+
+pub trait Card: Debug + PartialEq {
+    type Score: Copy + PartialEq;
 
     fn get_score(&self) -> Self::Score;
 }

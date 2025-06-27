@@ -1,25 +1,36 @@
 use crate::r#move::Move;
-use crate::state::State;
+use crate::state::game::GameState;
 
-pub trait Rules<S: State> {
+pub trait GameRules<S: GameState> {
     type Move: Move<S::Card>;
     type PlayMoveResult;
+    type Error: From<Self::Move>;
+    type Score: Copy + PartialEq;
 
-    fn get_legal_moves(state: &S) -> Vec<Self::Move>;
+    fn next_player(state: &mut S) -> Option<usize> {
+        let next_player_idx = state
+            .get_current_player_idx()
+            .map(|player| (player + 1) % state.get_players().len());
+        state.set_current_player_idx(next_player_idx);
 
-    fn validate_move(state: &S, r#move: &Self::Move) -> bool {
-        Self::get_legal_moves(state).contains(r#move)
+        next_player_idx
     }
 
-    fn apply_move(state: &mut S, r#move: Self::Move) -> Self::PlayMoveResult;
+    fn get_player_score(state: &S, player: usize) -> Self::Score;
 
-    fn play_move(state: &mut S, r#move: Self::Move) -> Self::PlayMoveResult {
-        if !Self::validate_move(state, &r#move) {
-            panic!("TODO: Handle illegal move");
-        }
+    fn get_legal_moves(state: &S, player: usize) -> Vec<Self::Move>;
 
-        Self::apply_move(state, r#move)
+    fn validate_move(state: &S, player: usize, r#move: &Self::Move) -> bool {
+        Self::get_legal_moves(state, player).contains(r#move)
     }
 
-    fn is_game_over(state: &mut S) -> bool;
+    fn play_move(
+        state: &mut S,
+        player: usize,
+        r#move: Self::Move,
+    ) -> Result<Self::PlayMoveResult, Self::Error>;
+
+    fn is_game_over(state: &S) -> bool {
+        state.get_current_player().is_none()
+    }
 }

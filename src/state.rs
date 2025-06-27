@@ -1,16 +1,30 @@
 use crate::card::Card;
 
+pub mod common;
+pub mod game;
+pub mod player;
+
 /// Game State
 pub trait State {
     type Card: Card;
+
+    fn get_current_player(&self) -> usize;
+
+    fn set_current_player(&mut self, player: usize);
 
     fn get_discard_piles(&self) -> &[Vec<Self::Card>];
 
     fn get_mut_discard_piles(&mut self) -> &mut [Vec<Self::Card>];
 
-    fn get_current_player(&self) -> usize;
+    fn get_current_player_discard_pile(&self, player: usize) -> &[Self::Card] {
+        let discard_piles = self.get_discard_piles();
+        &discard_piles[player % discard_piles.len()]
+    }
 
-    fn set_current_player(&mut self, player: usize);
+    fn get_mut_current_player_discard_pile(&mut self, player: usize) -> &mut [Self::Card] {
+        let discard_piles = self.get_mut_discard_piles();
+        &mut discard_piles[player % discard_piles.len()]
+    }
 }
 
 /// Game State with Player Hand
@@ -57,13 +71,6 @@ pub trait DeckState: State {
 
         cards
     }
-}
-
-/// Game State with Tricks
-pub trait TrickState: State {
-    fn get_trick_cards(&self) -> &[Self::Card];
-    fn push_card(&mut self, card: Self::Card);
-    fn clear_trick(&mut self);
 }
 
 pub trait RoundGameState: State {
