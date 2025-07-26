@@ -42,7 +42,7 @@ impl SchnapsenRoundRules {
     {
         GameState::get_players(state)
             .iter()
-            .all(|player| PlayerState::get_hand(player).len() == 0)
+            .all(|player| PlayerState::get_hand(player).is_empty())
     }
 }
 
@@ -129,7 +129,7 @@ where
                     GameState::set_current_player_idx(state, Some(winner));
 
                     // Draw cards
-                    if DeckState::get_deck(state).len() != 0 && !TrumpState::is_closed(state) {
+                    if !DeckState::get_deck(state).is_empty() && !TrumpState::is_closed(state) {
                         let mut cards = DeckState::draw_cards(state, 2);
                         if cards.len() < 2 {
                             let trump_card = TrumpState::take_trump_card(state).unwrap();

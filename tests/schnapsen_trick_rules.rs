@@ -139,10 +139,49 @@ mod get_legal_moves {
     use super::*;
 
     #[test]
+    fn test_no_current_player() {
+        let player = 0;
+        let mut state = setup_game_state(GameStateOptions::new(player, 2));
+        add_current_player_cards(
+            &mut state,
+            vec![
+                SchnapsenCard::new(Suit::Hearts, SchnapsenValue::Queen),
+                SchnapsenCard::new(Suit::Clubs, SchnapsenValue::Jack),
+                SchnapsenCard::new(Suit::Hearts, SchnapsenValue::King),
+                SchnapsenCard::new(Suit::Diamonds, SchnapsenValue::Queen),
+                SchnapsenCard::new(Suit::Diamonds, SchnapsenValue::King),
+            ],
+        );
+
+        GameState::set_current_player_idx(&mut state, None);
+        SchnapsenTrickRules::get_legal_moves(&state, player);
+    }
+
+    #[test]
+    fn test_opponent_to_move() {
+        let player = 0;
+        let mut state = setup_game_state(GameStateOptions::new(player + 1, 2));
+        add_current_player_cards(
+            &mut state,
+            vec![
+                SchnapsenCard::new(Suit::Hearts, SchnapsenValue::Queen),
+                SchnapsenCard::new(Suit::Clubs, SchnapsenValue::Jack),
+                SchnapsenCard::new(Suit::Hearts, SchnapsenValue::King),
+                SchnapsenCard::new(Suit::Diamonds, SchnapsenValue::Queen),
+                SchnapsenCard::new(Suit::Diamonds, SchnapsenValue::King),
+            ],
+        );
+
+        assert_eq!(Some(player + 1), GameState::get_current_player_idx(&state));
+        SchnapsenTrickRules::get_legal_moves(&state, player);
+    }
+
+    #[test]
     fn test_empty_trick() {
         let current_player = 0;
-        let options =
-            GameStateOptions::new(current_player, 2).with_trump(SetTrump::Suit(Suit::Clubs));
+        let options = GameStateOptions::new(current_player, 2).with_trump(SetTrump::Card(
+            SchnapsenCard::new(Suit::Clubs, SchnapsenValue::Ace),
+        ));
         let mut state = setup_game_state(options);
 
         add_current_player_cards(

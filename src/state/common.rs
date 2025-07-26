@@ -10,7 +10,7 @@ pub trait CapturedCardsState {
     fn get_captured_cards(&self) -> &[Self::Card];
     fn get_mut_captured_cards(&mut self) -> &mut Vec<Self::Card>;
     fn add_captured_cards(&mut self, cards: Vec<Self::Card>) {
-        self.get_mut_captured_cards().extend(cards.into_iter());
+        self.get_mut_captured_cards().extend(cards);
     }
     fn clear_captured_cards(&mut self) {
         self.get_mut_captured_cards().clear();

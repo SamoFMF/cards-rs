@@ -18,7 +18,6 @@ pub struct SchnapsenState<C: CommonCard> {
 impl<C: CommonCard + Deck> SchnapsenState<C> {
     pub fn new(starting_player: usize, num_players: usize) -> Self {
         let players = (0..num_players)
-            .into_iter()
             .map(|_| SchnapsenPlayer::new())
             .collect();
 
@@ -54,7 +53,7 @@ impl<C: CommonCard> GameState for SchnapsenState<C> {
     }
 
     fn get_current_player_idx(&self) -> Option<usize> {
-        self.current_player.clone()
+        self.current_player
     }
 
     fn set_current_player_idx(&mut self, player: Option<usize>) {

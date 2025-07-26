@@ -22,7 +22,7 @@ impl SchnapsenTrickRules {
             + TrickState<Card = SchnapsenCard, Player = P>
             + TrumpState<Card = SchnapsenCard, Player = P>,
     {
-        let trump_suit = TrumpState::get_trump_suit(state).clone();
+        let trump_suit = *TrumpState::get_trump_suit(state);
         let trick = TrickState::clear_trick(state);
         let mut winner = Self::get_trick_winner(&trick, trump_suit);
 
@@ -58,6 +58,14 @@ impl SchnapsenTrickRules {
     }
 }
 
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum ClosedStockRule {
+    Higher,
+    Lower,
+    Trump,
+    Any,
+}
+
 impl<P, S> GameRules<S> for SchnapsenTrickRules
 where
     P: PlayerState<Card = SchnapsenCard>
@@ -87,17 +95,13 @@ where
 
     fn get_legal_moves(state: &S, player: usize) -> Vec<Self::Move> {
         match state.get_current_player_idx() {
-            Some(current_player) => {
-                if player != current_player {
-                    return Vec::new();
-                }
-            }
-            None => return Vec::new(),
+            Some(current_player) if player == current_player => {}
+            _ => return Vec::new(),
         }
 
         let player_hand = state.get_players()[player].get_hand();
         if let Some(suit) = ActiveMarriageState::get_active_marriage(state) {
-            // Played a marriage, must be followed by either Q or K
+            // Active marriage, must play either Q or K of matching suit
             return player_hand
                 .iter()
                 .filter(|card| card.get_suit() == suit)
@@ -109,45 +113,73 @@ where
                 .collect();
         }
 
-        let first_to_move = state.get_trick_cards().len() == 0;
+        if let Some(played_card) = state.get_trick_cards().first() {
+            // Active trick - not first to play
+            let trump_suit = state.get_trump_suit();
+            let rule = if state.is_closed() || state.get_deck().is_empty() {
+                // Stock closed / deck empty.
+                // Apply the first available rule:
+                // 1. play a higher card of the same suit,
+                // 2. play a lower card of the same suit,
+                // 3. play a trump
+                // 4. play anything
+                player_hand
+                    .iter()
+                    .map(|card| {
+                        if card.suit == played_card.suit {
+                            if card.get_score() > played_card.get_score() {
+                                ClosedStockRule::Higher
+                            } else {
+                                ClosedStockRule::Lower
+                            }
+                        } else if card.suit == *trump_suit {
+                            ClosedStockRule::Trump
+                        } else {
+                            ClosedStockRule::Any
+                        }
+                    })
+                    .min()
+                    .unwrap_or(ClosedStockRule::Any)
+            } else {
+                ClosedStockRule::Any
+            };
 
+            let moves = player_hand
+                .iter()
+                .filter(|card| match rule {
+                    ClosedStockRule::Higher => {
+                        card.suit == played_card.suit && card.get_score() > played_card.get_score()
+                    }
+                    ClosedStockRule::Lower => card.suit == played_card.suit,
+                    ClosedStockRule::Trump => card.suit == *trump_suit,
+                    ClosedStockRule::Any => true,
+                })
+                .map(|card| SchnapsenMove::Card(*card))
+                .collect();
+
+            return moves;
+        }
+
+        // First to move
         let mut moves = Vec::new();
-        let any_suit = if let Some(suit) = state.get_trick_cards().first().map(|card| card.suit) {
-            player_hand.iter().find(|card| card.suit == suit).is_none()
-        } else {
-            true
-        };
         for card in player_hand {
-            if first_to_move || !state.is_closed() || any_suit {
-                moves.push(SchnapsenMove::Card(*card));
-            } else if state.get_trick_cards()[0].suit == card.suit {
-                moves.push(SchnapsenMove::Card(*card));
+            moves.push(SchnapsenMove::Card(*card));
+
+            if card.rank == SchnapsenValue::Queen
+                && player_hand.contains(&SchnapsenCard::new(card.suit, SchnapsenValue::King))
+            {
+                moves.push(SchnapsenMove::Marriage(card.suit));
             }
 
-            if first_to_move {
-                if card.rank == SchnapsenValue::Queen {
-                    if !state.get_players()[player]
-                        .get_marriages()
-                        .contains(&card.suit)
-                        && player_hand
-                            .iter()
-                            .find(|c| c.suit == card.suit && c.rank == SchnapsenValue::King)
-                            .is_some()
-                    {
-                        moves.push(SchnapsenMove::Marriage(card.suit));
-                    }
-                }
-
-                if state.get_deck().len() > 2
-                    && card.rank == SchnapsenValue::Jack
-                    && &card.suit == state.get_trump_suit()
-                {
-                    moves.push(SchnapsenMove::TrumpSwap);
-                }
+            if card.rank == SchnapsenValue::Jack
+                && state.get_trump_card().is_some()
+                && card.suit == *state.get_trump_suit()
+            {
+                moves.push(SchnapsenMove::TrumpSwap);
             }
         }
 
-        if first_to_move && state.get_deck().len() > 2 && !state.is_closed() {
+        if !state.is_closed() {
             moves.push(SchnapsenMove::CloseStock);
         }
 
@@ -182,7 +214,7 @@ where
                 TrickPlayResult::Marriage
             }
             SchnapsenMove::TrumpSwap => {
-                let suit = TrumpState::get_trump_suit(state).clone();
+                let suit = *TrumpState::get_trump_suit(state);
                 let card = SchnapsenCard::new(suit, SchnapsenValue::Jack);
 
                 PlayerState::remove_card(state.get_mut_current_player().unwrap(), &card);
@@ -198,5 +230,17 @@ where
         };
 
         Ok(result)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::schnapsen::rules::trick::ClosedStockRule;
+
+    #[test]
+    fn test_closed_stock_rules() {
+        assert!(ClosedStockRule::Higher < ClosedStockRule::Lower);
+        assert!(ClosedStockRule::Lower < ClosedStockRule::Trump);
+        assert!(ClosedStockRule::Trump < ClosedStockRule::Any);
     }
 }
