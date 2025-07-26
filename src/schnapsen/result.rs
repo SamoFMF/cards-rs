@@ -1,6 +1,5 @@
 pub enum TrickPlayResult {
     Continue,
-    NextPlayer,
     Marriage,
     Over(usize),
 }

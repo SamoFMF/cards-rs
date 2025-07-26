@@ -113,10 +113,6 @@ where
     ) -> Result<Self::PlayMoveResult, Self::Error> {
         let result = match SchnapsenTrickRules::play_move(state, player, r#move)? {
             TrickPlayResult::Continue => RoundPlayResult::Continue,
-            TrickPlayResult::NextPlayer => {
-                SchnapsenRoundRules::next_player(state);
-                RoundPlayResult::Continue
-            }
             TrickPlayResult::Marriage => {
                 if Self::is_winner(state, player) {
                     RoundPlayResult::Over(player)

@@ -82,7 +82,7 @@ where
 
     #[allow(unused_variables)]
     fn get_player_score(state: &S, player: usize) -> Self::Score {
-        unimplemented!("No player score available at this level")
+        unimplemented!("No player score available at this level.")
     }
 
     fn get_legal_moves(state: &S, player: usize) -> Vec<Self::Move> {
@@ -147,7 +147,7 @@ where
             }
         }
 
-        if first_to_move && state.get_deck().len() > 2 {
+        if first_to_move && state.get_deck().len() > 2 && !state.is_closed() {
             moves.push(SchnapsenMove::CloseStock);
         }
 
@@ -170,7 +170,8 @@ where
                 ActiveMarriageState::reset_active_marriage(state);
 
                 if TrickState::get_trick_cards(state).len() != GameState::get_player_count(state) {
-                    TrickPlayResult::NextPlayer
+                    Self::next_player(state);
+                    TrickPlayResult::Continue
                 } else {
                     TrickPlayResult::Over(Self::end_trick(state))
                 }
