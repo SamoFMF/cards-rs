@@ -1,3 +1,5 @@
+use rand::prelude::SliceRandom;
+
 use crate::card::Card;
 use crate::card::common::CommonCard;
 use crate::state::game::GameState;
@@ -38,17 +40,18 @@ pub trait DeckState {
         cards
     }
 
-    fn shuffle(&mut self);
+    fn shuffle(&mut self) {
+        DeckState::get_mut_deck(self).shuffle(&mut rand::rng());
+    }
 
     // todo: You might consider adding add_card_to_deck(&mut self, card: Self::Card) or
     //  shuffle_deck(&mut self) methods to this trait if those are common deck operations you
     //  want to standardize. extend_deck(&mut self, cards: Vec<Self::Card>) could also be useful.
 }
 
-pub trait TrumpState: GameState
-where
-    <Self as GameState>::Card: CommonCard,
-{
+pub trait TrumpState: GameState {
+    type Card: CommonCard;
+
     fn get_trump_suit(&self) -> &<Self::Card as CommonCard>::Suit;
     fn set_trump_suit(&mut self, suit: <Self::Card as CommonCard>::Suit);
     fn get_trump_card(&self) -> Option<&Self::Card>;
@@ -59,17 +62,27 @@ where
 }
 
 pub trait TrickState: GameState {
+    type Card: CommonCard;
+
     fn get_trick_cards(&self) -> &[Self::Card];
     fn play_card(&mut self, card: Self::Card);
     fn clear_trick(&mut self) -> Vec<Self::Card>;
 }
 
-pub trait MarriageState {
+pub trait DeclaredMarriageState {
     type Suit: Copy + Eq + PartialEq;
 
     fn get_marriages(&self) -> &[Self::Suit];
     fn get_mut_marriages(&mut self) -> &mut Vec<Self::Suit>;
     fn add_marriage(&mut self, marriage: Self::Suit);
+}
+
+pub trait ActiveMarriageState {
+    type Suit: PartialEq;
+
+    fn get_active_marriage(&self) -> Option<&Self::Suit>;
+    fn set_active_marriage(&mut self, suit: Self::Suit);
+    fn reset_active_marriage(&mut self);
 }
 
 // todo: round & match state traits

@@ -1,9 +1,9 @@
-use rand::prelude::SliceRandom;
-
 use crate::card::common::CommonCard;
+#[cfg(test)]
+use crate::card::common::Suit;
 use crate::deck::Deck;
 use crate::schnapsen::player::SchnapsenPlayer;
-use crate::state::common::{DeckState, TrickState, TrumpState};
+use crate::state::common::{ActiveMarriageState, DeckState, TrickState, TrumpState};
 use crate::state::game::GameState;
 
 pub struct SchnapsenState<C: CommonCard> {
@@ -13,6 +13,7 @@ pub struct SchnapsenState<C: CommonCard> {
     trick: Vec<C>,
     trump_card: Option<C>,
     trump_suit: C::Suit,
+    active_marriage: Option<C::Suit>,
     is_closed: bool,
 }
 
@@ -33,6 +34,7 @@ impl<C: CommonCard + Deck> SchnapsenState<C> {
             trick: vec![],
             trump_card: None,
             trump_suit,
+            active_marriage: None,
             is_closed: false,
         }
     }
@@ -44,6 +46,7 @@ impl<C: CommonCard + Deck> SchnapsenState<C> {
         deck: Vec<C>,
         trick: Vec<C>,
         trump_card: C,
+        active_marriage: Option<Suit>,
         is_closed: bool,
     ) -> Self {
         let trump_suit = trump_card.get_suit().clone();
@@ -54,13 +57,13 @@ impl<C: CommonCard + Deck> SchnapsenState<C> {
             trick,
             trump_card,
             trump_suit,
+            active_marriage,
             is_closed,
         }
     }
 }
 
 impl<C: CommonCard> GameState for SchnapsenState<C> {
-    type Card = C;
     type Player = SchnapsenPlayer<C>;
 
     fn get_player_count(&self) -> usize {
@@ -103,13 +106,11 @@ impl<C: CommonCard> DeckState for SchnapsenState<C> {
     fn get_mut_deck(&mut self) -> &mut Vec<Self::Card> {
         &mut self.deck
     }
-
-    fn shuffle(&mut self) {
-        self.deck.shuffle(&mut rand::rng());
-    }
 }
 
 impl<C: CommonCard> TrumpState for SchnapsenState<C> {
+    type Card = C;
+
     fn get_trump_suit(&self) -> &<Self::Card as CommonCard>::Suit {
         &self.trump_suit
     }
@@ -140,6 +141,8 @@ impl<C: CommonCard> TrumpState for SchnapsenState<C> {
 }
 
 impl<C: CommonCard> TrickState for SchnapsenState<C> {
+    type Card = C;
+
     fn get_trick_cards(&self) -> &[Self::Card] {
         &self.trick
     }
@@ -150,5 +153,21 @@ impl<C: CommonCard> TrickState for SchnapsenState<C> {
 
     fn clear_trick(&mut self) -> Vec<Self::Card> {
         std::mem::take(&mut self.trick)
+    }
+}
+
+impl<C: CommonCard> ActiveMarriageState for SchnapsenState<C> {
+    type Suit = C::Suit;
+
+    fn get_active_marriage(&self) -> Option<&Self::Suit> {
+        self.active_marriage.as_ref()
+    }
+
+    fn set_active_marriage(&mut self, suit: Self::Suit) {
+        self.active_marriage = Some(suit);
+    }
+
+    fn reset_active_marriage(&mut self) {
+        self.active_marriage = None;
     }
 }

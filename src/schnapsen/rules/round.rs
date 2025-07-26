@@ -1,12 +1,12 @@
 use crate::card::Card;
-use crate::card::common::CommonCard;
+use crate::card::common::{CommonCard, Suit};
 use crate::rules::GameRules;
 use crate::schnapsen::card::SchnapsenCard;
 use crate::schnapsen::r#move::SchnapsenMove;
 use crate::schnapsen::result::{RoundPlayResult, TrickPlayResult};
 use crate::schnapsen::rules::SchnapsenError;
 use crate::schnapsen::rules::trick::SchnapsenTrickRules;
-use crate::state::common::{CapturedCardsState, DeckState, MarriageState, TrickState, TrumpState};
+use crate::state::common::{ActiveMarriageState, CapturedCardsState, DeckState, DeclaredMarriageState, TrickState, TrumpState};
 use crate::state::game::GameState;
 use crate::state::player::PlayerState;
 
@@ -20,11 +20,12 @@ impl SchnapsenRoundRules {
     where
         P: PlayerState<Card = SchnapsenCard>
             + CapturedCardsState<Card = SchnapsenCard>
-            + MarriageState<Suit = <SchnapsenCard as CommonCard>::Suit>,
-        S: GameState<Card = SchnapsenCard, Player = P>
+            + DeclaredMarriageState<Suit = <SchnapsenCard as CommonCard>::Suit>,
+        S: GameState<Player = P>
             + TrickState<Card = SchnapsenCard, Player = P>
             + TrumpState<Card = SchnapsenCard, Player = P>
-            + DeckState<Card = SchnapsenCard>,
+            + DeckState<Card = SchnapsenCard>
+            + ActiveMarriageState<Suit = Suit>,
     {
         SchnapsenRoundRules::get_player_score(state, player) > WIN_CONDITION
     }
@@ -32,7 +33,7 @@ impl SchnapsenRoundRules {
     fn is_round_over<P, S>(state: &S) -> bool
     where
         P: PlayerState<Card = SchnapsenCard>,
-        S: GameState<Card = SchnapsenCard, Player = P>
+        S: GameState<Player = P>
             + TrumpState<Card = SchnapsenCard, Player = P>
             + DeckState<Card = SchnapsenCard>,
     {
@@ -46,12 +47,14 @@ impl<P, S> GameRules<S> for SchnapsenRoundRules
 where
     P: PlayerState<Card = SchnapsenCard>
         + CapturedCardsState<Card = SchnapsenCard>
-        + MarriageState<Suit = <SchnapsenCard as CommonCard>::Suit>,
-    S: GameState<Card = SchnapsenCard, Player = P>
+        + DeclaredMarriageState<Suit = <SchnapsenCard as CommonCard>::Suit>,
+    S: GameState<Player = P>
         + TrickState<Card = SchnapsenCard, Player = P>
         + TrumpState<Card = SchnapsenCard, Player = P>
-        + DeckState<Card = SchnapsenCard>,
+        + DeckState<Card = SchnapsenCard>
+        + ActiveMarriageState<Suit = Suit>,
 {
+    type Card = SchnapsenCard;
     type Move = SchnapsenMove<SchnapsenCard>;
     type PlayMoveResult = RoundPlayResult;
     type Error = SchnapsenError<SchnapsenCard, Self::Move>;
@@ -88,7 +91,7 @@ where
 
         if score > 0 {
             let trump_suit = TrumpState::get_trump_suit(state);
-            score += MarriageState::get_marriages(player)
+            score += DeclaredMarriageState::get_marriages(player)
                 .iter()
                 .map(|suit| if suit == trump_suit { 40 } else { 20 })
                 .sum::<Self::Score>();

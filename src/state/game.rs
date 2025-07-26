@@ -1,8 +1,6 @@
-use crate::card::Card;
 use crate::state::player::PlayerState;
 
 pub trait GameState {
-    type Card: Card;
     type Player: PlayerState;
 
     fn get_player_count(&self) -> usize;

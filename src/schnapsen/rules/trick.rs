@@ -5,7 +5,7 @@ use crate::schnapsen::card::{SchnapsenCard, SchnapsenValue};
 use crate::schnapsen::r#move::SchnapsenMove;
 use crate::schnapsen::result::TrickPlayResult;
 use crate::schnapsen::rules::SchnapsenError;
-use crate::state::common::{CapturedCardsState, DeckState, MarriageState, TrickState, TrumpState};
+use crate::state::common::{ActiveMarriageState, CapturedCardsState, DeckState, DeclaredMarriageState, TrickState, TrumpState};
 use crate::state::game::GameState;
 use crate::state::player::PlayerState;
 
@@ -15,7 +15,7 @@ impl SchnapsenTrickRules {
     fn end_trick<P, S>(state: &mut S) -> usize
     where
         P: CapturedCardsState<Card = SchnapsenCard>,
-        S: GameState<Card = SchnapsenCard, Player = P>
+        S: GameState<Player = P>
             + TrickState<Card = SchnapsenCard, Player = P>
             + TrumpState<Card = SchnapsenCard, Player = P>,
     {
@@ -59,12 +59,14 @@ impl<P, S> GameRules<S> for SchnapsenTrickRules
 where
     P: PlayerState<Card = SchnapsenCard>
         + CapturedCardsState<Card = SchnapsenCard>
-        + MarriageState<Suit = <SchnapsenCard as CommonCard>::Suit>,
-    S: GameState<Card = SchnapsenCard, Player = P>
+        + DeclaredMarriageState<Suit = <SchnapsenCard as CommonCard>::Suit>,
+    S: GameState<Player = P>
         + TrickState<Card = SchnapsenCard, Player = P>
         + TrumpState<Card = SchnapsenCard, Player = P>
-        + DeckState<Card = SchnapsenCard>,
+        + DeckState<Card = SchnapsenCard>
+        + ActiveMarriageState<Suit = Suit>,
 {
+    type Card = SchnapsenCard;
     type Move = SchnapsenMove<SchnapsenCard>;
     type PlayMoveResult = TrickPlayResult;
     type Error = SchnapsenError<SchnapsenCard, Self::Move>;
@@ -91,10 +93,20 @@ where
             None => return Vec::new(),
         }
 
+        let player_hand = state.get_players()[player].get_hand();
+        if let Some(suit) = ActiveMarriageState::get_active_marriage(state) {
+            // Played a marriage, must be followed by either Q or K
+            return player_hand
+                .iter()
+                .filter(|card| card.get_suit() == suit)
+                .filter(|card| *card.get_rank() == SchnapsenValue::King || *card.get_rank() == SchnapsenValue::Queen)
+                .map(|card| SchnapsenMove::Card(*card))
+                .collect();
+        }
+
         let first_to_move = state.get_trick_cards().len() == 0;
 
         let mut moves = Vec::new();
-        let player_hand = state.get_players()[player].get_hand();
         let any_suit = if let Some(suit) = state.get_trick_cards().first().map(|card| card.suit) {
             player_hand.iter().find(|card| card.suit == suit).is_none()
         } else {
@@ -146,6 +158,7 @@ where
             SchnapsenMove::Card(card) => {
                 PlayerState::remove_card(state.get_mut_current_player().unwrap(), &card);
                 TrickState::play_card(state, card);
+                ActiveMarriageState::reset_active_marriage(state);
 
                 if TrickState::get_trick_cards(state).len() != GameState::get_player_count(state)
                 {
@@ -155,7 +168,8 @@ where
                 }
             }
             SchnapsenMove::Marriage(suit) => {
-                MarriageState::add_marriage(state.get_mut_current_player().unwrap(), suit);
+                DeclaredMarriageState::add_marriage(state.get_mut_current_player().unwrap(), suit);
+                ActiveMarriageState::set_active_marriage(state, suit);
                 TrickPlayResult::Marriage
             }
             SchnapsenMove::TrumpSwap => {

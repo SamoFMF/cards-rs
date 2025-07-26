@@ -1,6 +1,6 @@
 use crate::card::Card;
 use crate::card::common::Suit;
-use crate::state::common::{CapturedCardsState, MarriageState};
+use crate::state::common::{CapturedCardsState, DeclaredMarriageState};
 use crate::state::player::PlayerState;
 
 #[derive(Clone)]
@@ -63,8 +63,9 @@ impl<C: Card> CapturedCardsState for SchnapsenPlayer<C> {
     }
 }
 
-impl<C: Card> MarriageState for SchnapsenPlayer<C> {
+impl<C: Card> DeclaredMarriageState for SchnapsenPlayer<C> {
     type Suit = Suit;
+
 
     fn get_marriages(&self) -> &[Self::Suit] {
         &self.marriages

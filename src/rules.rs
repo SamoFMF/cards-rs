@@ -1,9 +1,11 @@
 use std::fmt::Debug;
+use crate::card::Card;
 use crate::r#move::Move;
 use crate::state::game::GameState;
 
 pub trait GameRules<S: GameState> {
-    type Move: Move<S::Card>;
+    type Card: Card;
+    type Move: Move<Self::Card>;
     type PlayMoveResult;
     type Error: From<Self::Move> + Debug;
     type Score: Copy + PartialEq;
