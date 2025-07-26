@@ -53,7 +53,6 @@ pub trait TrumpState: GameState {
     type Card: CommonCard;
 
     fn get_trump_suit(&self) -> &<Self::Card as CommonCard>::Suit;
-    fn set_trump_suit(&mut self, suit: <Self::Card as CommonCard>::Suit);
     fn get_trump_card(&self) -> Option<&Self::Card>;
     fn take_trump_card(&mut self) -> Option<Self::Card>;
     fn swap_trump_card(&mut self, card: Self::Card) -> Option<Self::Card>;

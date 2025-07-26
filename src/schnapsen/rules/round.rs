@@ -6,7 +6,10 @@ use crate::schnapsen::r#move::SchnapsenMove;
 use crate::schnapsen::result::{RoundPlayResult, TrickPlayResult};
 use crate::schnapsen::rules::SchnapsenError;
 use crate::schnapsen::rules::trick::SchnapsenTrickRules;
-use crate::state::common::{ActiveMarriageState, CapturedCardsState, DeckState, DeclaredMarriageState, TrickState, TrumpState};
+use crate::state::common::{
+    ActiveMarriageState, CapturedCardsState, DeckState, DeclaredMarriageState, TrickState,
+    TrumpState,
+};
 use crate::state::game::GameState;
 use crate::state::player::PlayerState;
 
@@ -74,7 +77,6 @@ where
 
         // Set trump card
         let trump_card = DeckState::draw_card(state).unwrap();
-        TrumpState::set_trump_suit(state, trump_card.suit);
         TrumpState::swap_trump_card(state, trump_card);
 
         // Set current player

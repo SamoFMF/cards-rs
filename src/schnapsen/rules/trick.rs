@@ -5,7 +5,10 @@ use crate::schnapsen::card::{SchnapsenCard, SchnapsenValue};
 use crate::schnapsen::r#move::SchnapsenMove;
 use crate::schnapsen::result::TrickPlayResult;
 use crate::schnapsen::rules::SchnapsenError;
-use crate::state::common::{ActiveMarriageState, CapturedCardsState, DeckState, DeclaredMarriageState, TrickState, TrumpState};
+use crate::state::common::{
+    ActiveMarriageState, CapturedCardsState, DeckState, DeclaredMarriageState, TrickState,
+    TrumpState,
+};
 use crate::state::game::GameState;
 use crate::state::player::PlayerState;
 
@@ -77,7 +80,6 @@ where
         unimplemented!("Game cannot be started at this level.");
     }
 
-
     #[allow(unused_variables)]
     fn get_player_score(state: &S, player: usize) -> Self::Score {
         unimplemented!("No player score available at this level")
@@ -99,7 +101,10 @@ where
             return player_hand
                 .iter()
                 .filter(|card| card.get_suit() == suit)
-                .filter(|card| *card.get_rank() == SchnapsenValue::King || *card.get_rank() == SchnapsenValue::Queen)
+                .filter(|card| {
+                    *card.get_rank() == SchnapsenValue::King
+                        || *card.get_rank() == SchnapsenValue::Queen
+                })
                 .map(|card| SchnapsenMove::Card(*card))
                 .collect();
         }
@@ -149,7 +154,11 @@ where
         moves
     }
 
-    fn play_move(state: &mut S, player: usize, r#move: Self::Move) -> Result<Self::PlayMoveResult, Self::Error> {
+    fn play_move(
+        state: &mut S,
+        player: usize,
+        r#move: Self::Move,
+    ) -> Result<Self::PlayMoveResult, Self::Error> {
         if !Self::validate_move(state, player, &r#move) {
             return Err(Self::Error::from(r#move));
         }
@@ -160,8 +169,7 @@ where
                 TrickState::play_card(state, card);
                 ActiveMarriageState::reset_active_marriage(state);
 
-                if TrickState::get_trick_cards(state).len() != GameState::get_player_count(state)
-                {
+                if TrickState::get_trick_cards(state).len() != GameState::get_player_count(state) {
                     TrickPlayResult::NextPlayer
                 } else {
                     TrickPlayResult::Over(Self::end_trick(state))

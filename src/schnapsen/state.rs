@@ -1,6 +1,4 @@
 use crate::card::common::CommonCard;
-#[cfg(test)]
-use crate::card::common::Suit;
 use crate::deck::Deck;
 use crate::schnapsen::player::SchnapsenPlayer;
 use crate::state::common::{ActiveMarriageState, DeckState, TrickState, TrumpState};
@@ -36,29 +34,6 @@ impl<C: CommonCard + Deck> SchnapsenState<C> {
             trump_suit,
             active_marriage: None,
             is_closed: false,
-        }
-    }
-
-    #[cfg(test)]
-    pub fn new_test(
-        current_player: Option<usize>,
-        players: Vec<SchnapsenPlayer<C>>,
-        deck: Vec<C>,
-        trick: Vec<C>,
-        trump_card: C,
-        active_marriage: Option<Suit>,
-        is_closed: bool,
-    ) -> Self {
-        let trump_suit = trump_card.get_suit().clone();
-        Self {
-            current_player,
-            players,
-            deck,
-            trick,
-            trump_card,
-            trump_suit,
-            active_marriage,
-            is_closed,
         }
     }
 }
@@ -115,10 +90,6 @@ impl<C: CommonCard> TrumpState for SchnapsenState<C> {
         &self.trump_suit
     }
 
-    fn set_trump_suit(&mut self, suit: <Self::Card as CommonCard>::Suit) {
-        self.trump_suit = suit;
-    }
-
     fn get_trump_card(&self) -> Option<&Self::Card> {
         self.trump_card.as_ref()
     }
@@ -128,6 +99,7 @@ impl<C: CommonCard> TrumpState for SchnapsenState<C> {
     }
 
     fn swap_trump_card(&mut self, card: Self::Card) -> Option<Self::Card> {
+        self.trump_suit = card.get_suit().clone();
         self.trump_card.replace(card)
     }
 
@@ -170,4 +142,169 @@ impl<C: CommonCard> ActiveMarriageState for SchnapsenState<C> {
     fn reset_active_marriage(&mut self) {
         self.active_marriage = None;
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::card::common::Suit;
+    use crate::schnapsen::card::{SchnapsenCard, SchnapsenValue};
+
+    use super::*;
+
+    // region:general
+    #[test]
+    fn test_new_2_players() {
+        let state: SchnapsenState<SchnapsenCard> = SchnapsenState::new(0, 2);
+        assert_eq!(Some(0), state.current_player);
+        assert_eq!(2, state.players.len());
+        assert_eq!(20, state.deck.len());
+        assert!(state.trick.is_empty());
+        assert!(state.trump_card.is_none()); // trump card is None, but trump suit has a value
+        assert!(state.active_marriage.is_none());
+        assert!(!state.is_closed);
+    }
+    // endregion
+
+    // region:GameState
+    #[test]
+    fn test_player_setup() {
+        let mut state: SchnapsenState<SchnapsenCard> = SchnapsenState::new(0, 2);
+        assert_eq!(2, GameState::get_player_count(&state));
+        assert_eq!(Some(0), GameState::get_current_player_idx(&state));
+        assert_eq!(
+            &GameState::get_players(&state)[0] as *const SchnapsenPlayer<SchnapsenCard>,
+            GameState::get_current_player(&state).unwrap() as *const SchnapsenPlayer<SchnapsenCard>
+        );
+
+        GameState::set_current_player_idx(&mut state, Some(1));
+        assert_eq!(Some(1), GameState::get_current_player_idx(&state));
+
+        GameState::set_current_player_idx(&mut state, None);
+        assert!(GameState::get_current_player_idx(&state).is_none());
+    }
+    // endregion
+
+    // region:DeckState
+    #[test]
+    fn test_deck_draw_card() {
+        let mut state: SchnapsenState<SchnapsenCard> = SchnapsenState::new(0, 2);
+        assert_eq!(20, DeckState::get_deck(&state).len());
+
+        let drawn_card = DeckState::draw_card(&mut state);
+        assert!(drawn_card.is_some());
+        assert_eq!(19, DeckState::get_deck(&state).len());
+        assert!(!DeckState::get_deck(&state).contains(&drawn_card.unwrap()));
+    }
+
+    #[test]
+    fn test_deck_draw_cards() {
+        let mut state: SchnapsenState<SchnapsenCard> = SchnapsenState::new(0, 2);
+        assert_eq!(20, DeckState::get_deck(&state).len());
+
+        let drawn_cards = DeckState::draw_cards(&mut state, 5);
+        assert_eq!(5, drawn_cards.len());
+        assert_eq!(15, DeckState::get_deck(&state).len());
+        for drawn_card in drawn_cards {
+            assert!(!DeckState::get_deck(&state).contains(&drawn_card));
+        }
+
+        let drawn_cards = DeckState::draw_cards(&mut state, 20);
+        assert_eq!(15, drawn_cards.len());
+        assert!(DeckState::get_deck(&state).is_empty());
+        for drawn_card in drawn_cards {
+            assert!(!DeckState::get_deck(&state).contains(&drawn_card));
+        }
+
+        let drawn_card = DeckState::draw_card(&mut state);
+        assert!(drawn_card.is_none());
+    }
+    // endregion
+
+    // region:TrumpState
+    #[test]
+    fn test_trump_swap() {
+        let mut state: SchnapsenState<SchnapsenCard> = SchnapsenState::new(0, 2);
+        assert!(TrumpState::get_trump_card(&state).is_none());
+
+        let new_trump = SchnapsenCard::new(Suit::Clubs, SchnapsenValue::Queen);
+        assert!(TrumpState::swap_trump_card(&mut state, new_trump).is_none());
+        assert_eq!(Some(&new_trump), TrumpState::get_trump_card(&state));
+        assert_eq!(new_trump.suit, *TrumpState::get_trump_suit(&state));
+
+        let trump = TrumpState::take_trump_card(&mut state);
+        assert_eq!(Some(new_trump), trump);
+        assert!(TrumpState::get_trump_card(&state).is_none());
+        assert_eq!(new_trump.suit, *TrumpState::get_trump_suit(&state));
+
+        assert!(TrumpState::take_trump_card(&mut state).is_none());
+        assert!(TrumpState::get_trump_card(&state).is_none());
+        assert_eq!(new_trump.suit, *TrumpState::get_trump_suit(&state));
+    }
+
+    #[test]
+    fn test_is_closed() {
+        let mut state: SchnapsenState<SchnapsenCard> = SchnapsenState::new(0, 2);
+        assert!(!TrumpState::is_closed(&state));
+
+        TrumpState::update_is_closed(&mut state, false);
+        assert!(!TrumpState::is_closed(&state));
+
+        TrumpState::update_is_closed(&mut state, true);
+        assert!(TrumpState::is_closed(&state));
+
+        TrumpState::update_is_closed(&mut state, true);
+        assert!(TrumpState::is_closed(&state));
+
+        TrumpState::update_is_closed(&mut state, false);
+        assert!(!TrumpState::is_closed(&state));
+    }
+    // endregion
+
+    // region:TrickState
+    #[test]
+    fn test_tricks() {
+        let mut state: SchnapsenState<SchnapsenCard> = SchnapsenState::new(0, 2);
+        assert!(TrickState::get_trick_cards(&state).is_empty());
+
+        let cleared_trick = TrickState::clear_trick(&mut state);
+        assert!(cleared_trick.is_empty());
+        assert!(TrickState::get_trick_cards(&state).is_empty());
+
+        let card1 = SchnapsenCard::new(Suit::Clubs, SchnapsenValue::Queen);
+        TrickState::play_card(&mut state, card1);
+        assert_eq!(1, TrickState::get_trick_cards(&state).len());
+        assert!(TrickState::get_trick_cards(&state).contains(&card1));
+
+        let card2 = SchnapsenCard::new(Suit::Hearts, SchnapsenValue::Ace);
+        TrickState::play_card(&mut state, card2);
+        assert_eq!(2, TrickState::get_trick_cards(&state).len());
+        assert!(TrickState::get_trick_cards(&state).contains(&card1));
+        assert!(TrickState::get_trick_cards(&state).contains(&card2));
+
+        let cleared_trick = TrickState::clear_trick(&mut state);
+        assert_eq!(2, cleared_trick.len());
+        assert!(TrickState::get_trick_cards(&state).is_empty());
+    }
+    // endregion
+
+    // region:ActiveMarriageState
+    #[test]
+    fn test_active_marriage_state() {
+        let mut state: SchnapsenState<SchnapsenCard> = SchnapsenState::new(0, 2);
+        assert!(ActiveMarriageState::get_active_marriage(&state).is_none());
+
+        ActiveMarriageState::reset_active_marriage(&mut state);
+        assert!(ActiveMarriageState::get_active_marriage(&state).is_none());
+
+        let suit = Suit::Hearts;
+        ActiveMarriageState::set_active_marriage(&mut state, suit);
+        assert_eq!(
+            Some(&suit),
+            ActiveMarriageState::get_active_marriage(&state)
+        );
+
+        ActiveMarriageState::reset_active_marriage(&mut state);
+        assert!(ActiveMarriageState::get_active_marriage(&state).is_none());
+    }
+    // endregion
 }

@@ -66,7 +66,6 @@ impl<C: Card> CapturedCardsState for SchnapsenPlayer<C> {
 impl<C: Card> DeclaredMarriageState for SchnapsenPlayer<C> {
     type Suit = Suit;
 
-
     fn get_marriages(&self) -> &[Self::Suit] {
         &self.marriages
     }
@@ -78,4 +77,84 @@ impl<C: Card> DeclaredMarriageState for SchnapsenPlayer<C> {
     fn add_marriage(&mut self, marriage: Self::Suit) {
         self.marriages.push(marriage)
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::schnapsen::card::{SchnapsenCard, SchnapsenValue};
+
+    use super::*;
+
+    // region:PlayerState
+    #[test]
+    fn test_add_remove_card_from_hand() {
+        let mut player = SchnapsenPlayer::default();
+        assert!(PlayerState::get_hand(&player).is_empty());
+
+        let card1 = SchnapsenCard::new(Suit::Clubs, SchnapsenValue::Jack);
+        let card2 = SchnapsenCard::new(Suit::Diamonds, SchnapsenValue::Queen);
+
+        PlayerState::add_card_to_hand(&mut player, card1);
+        assert_eq!(1, PlayerState::get_hand(&player).len());
+        assert!(PlayerState::get_hand(&player).contains(&card1));
+
+        let removed = PlayerState::remove_card(&mut player, &card1);
+        assert_eq!(Some(card1), removed);
+        assert!(PlayerState::get_hand(&player).is_empty());
+
+        let removed = PlayerState::remove_card(&mut player, &card2);
+        assert!(removed.is_none());
+    }
+
+    #[test]
+    fn test_add_cards_to_hand() {
+        let mut player = SchnapsenPlayer::default();
+        assert!(PlayerState::get_hand(&player).is_empty());
+
+        let card1 = SchnapsenCard::new(Suit::Clubs, SchnapsenValue::Jack);
+        let card2 = SchnapsenCard::new(Suit::Diamonds, SchnapsenValue::Queen);
+        let cards = vec![card1, card2];
+
+        PlayerState::add_cards_to_hand(&mut player, cards);
+        assert_eq!(2, PlayerState::get_hand(&player).len());
+        assert!(PlayerState::get_hand(&player).contains(&card1));
+        assert!(PlayerState::get_hand(&player).contains(&card2));
+    }
+    // endregion
+
+    // region:CapturedCardState
+    #[test]
+    fn test_captured_cards() {
+        let mut player = SchnapsenPlayer::default();
+        assert!(CapturedCardsState::get_captured_cards(&player).is_empty());
+
+        let cards = vec![
+            SchnapsenCard::new(Suit::Clubs, SchnapsenValue::Jack),
+            SchnapsenCard::new(Suit::Diamonds, SchnapsenValue::Queen),
+        ];
+
+        CapturedCardsState::add_captured_cards(&mut player, cards);
+        assert_eq!(2, CapturedCardsState::get_captured_cards(&player).len());
+
+        CapturedCardsState::clear_captured_cards(&mut player);
+        assert!(CapturedCardsState::get_captured_cards(&player).is_empty());
+    }
+    // endregion
+
+    // region:DeclaredMarriageState
+    #[test]
+    fn test_add_marriage() {
+        let mut player: SchnapsenPlayer<SchnapsenCard> = SchnapsenPlayer::default();
+        assert!(DeclaredMarriageState::get_marriages(&player).is_empty());
+
+        DeclaredMarriageState::add_marriage(&mut player, Suit::Hearts);
+        assert_eq!(1, DeclaredMarriageState::get_marriages(&player).len());
+        assert!(DeclaredMarriageState::get_marriages(&player).contains(&Suit::Hearts));
+
+        DeclaredMarriageState::add_marriage(&mut player, Suit::Clubs);
+        assert_eq!(2, DeclaredMarriageState::get_marriages(&player).len());
+        assert!(DeclaredMarriageState::get_marriages(&player).contains(&Suit::Hearts));
+        assert!(DeclaredMarriageState::get_marriages(&player).contains(&Suit::Clubs));
+    }
+    // endregion
 }

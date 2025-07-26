@@ -68,3 +68,50 @@ impl Deck for SchnapsenCard {
         deck
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_schnapsen_card_score() {
+        assert_eq!(
+            11,
+            SchnapsenCard::new(Suit::Hearts, SchnapsenValue::Ace).get_score()
+        );
+        assert_eq!(
+            10,
+            SchnapsenCard::new(Suit::Diamonds, SchnapsenValue::Ten).get_score()
+        );
+        assert_eq!(
+            4,
+            SchnapsenCard::new(Suit::Clubs, SchnapsenValue::King).get_score()
+        );
+        assert_eq!(
+            3,
+            SchnapsenCard::new(Suit::Spades, SchnapsenValue::Queen).get_score()
+        );
+        assert_eq!(
+            2,
+            SchnapsenCard::new(Suit::Hearts, SchnapsenValue::Jack).get_score()
+        );
+
+        let total_score: u8 = <SchnapsenCard as Deck>::new()
+            .into_iter()
+            .map(|card| card.get_score())
+            .sum();
+        assert_eq!(120, total_score);
+    }
+
+    #[test]
+    fn test_schnapsen_card_equality() {
+        let c1 = SchnapsenCard::new(Suit::Hearts, SchnapsenValue::Ace);
+        let c2 = SchnapsenCard::new(Suit::Hearts, SchnapsenValue::Ace);
+        let c3 = SchnapsenCard::new(Suit::Hearts, SchnapsenValue::Ten);
+        let c4 = SchnapsenCard::new(Suit::Diamonds, SchnapsenValue::Ace);
+
+        assert_eq!(c1, c2);
+        assert_ne!(c1, c3);
+        assert_ne!(c1, c4);
+    }
+}

@@ -1,4 +1,5 @@
 use std::fmt::Debug;
+
 use crate::card::Card;
 use crate::r#move::Move;
 use crate::state::game::GameState;
