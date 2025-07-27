@@ -43,10 +43,6 @@ pub trait DeckState {
     fn shuffle(&mut self) {
         DeckState::get_mut_deck(self).shuffle(&mut rand::rng());
     }
-
-    // todo: You might consider adding add_card_to_deck(&mut self, card: Self::Card) or
-    //  shuffle_deck(&mut self) methods to this trait if those are common deck operations you
-    //  want to standardize. extend_deck(&mut self, cards: Vec<Self::Card>) could also be useful.
 }
 
 pub trait TrumpState: GameState {
@@ -56,6 +52,11 @@ pub trait TrumpState: GameState {
     fn get_trump_card(&self) -> Option<&Self::Card>;
     fn take_trump_card(&mut self) -> Option<Self::Card>;
     fn swap_trump_card(&mut self, card: Self::Card) -> Option<Self::Card>;
+}
+
+pub trait CloseStockState: GameState {
+    type Card: CommonCard;
+
     fn is_closed(&self) -> bool;
     fn update_is_closed(&mut self, is_closed: bool);
 }

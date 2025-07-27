@@ -4,7 +4,7 @@ use cards::schnapsen::card::{SchnapsenCard, SchnapsenValue};
 use cards::schnapsen::r#move::SchnapsenMove;
 use cards::schnapsen::rules::trick::SchnapsenTrickRules;
 use cards::schnapsen::state::SchnapsenState;
-use cards::state::common::{ActiveMarriageState, DeckState, TrickState, TrumpState};
+use cards::state::common::{ActiveMarriageState, CloseStockState, DeckState, TrickState, TrumpState};
 use cards::state::game::GameState;
 use cards::state::player::PlayerState;
 
@@ -93,7 +93,7 @@ fn setup_game_state(options: GameStateOptions) -> SchnapsenState<SchnapsenCard> 
         ActiveMarriageState::set_active_marriage(&mut state, active_marriage);
     }
 
-    TrumpState::update_is_closed(&mut state, options.is_closed);
+    CloseStockState::update_is_closed(&mut state, options.is_closed);
 
     state
 }
@@ -136,6 +136,8 @@ fn test_next_player() {
 }
 
 mod get_legal_moves {
+    use cards::state::common::CloseStockState;
+
     use super::*;
 
     #[test]
@@ -207,7 +209,7 @@ mod get_legal_moves {
         assert!(moves.contains(&SchnapsenMove::CloseStock));
 
         // Closed stock
-        TrumpState::update_is_closed(&mut state, true);
+        CloseStockState::update_is_closed(&mut state, true);
         let moves = SchnapsenTrickRules::get_legal_moves(&state, current_player);
         assert_eq!(8, moves.len());
         for card in PlayerState::get_hand(GameState::get_current_player(&state).unwrap()) {
@@ -462,7 +464,7 @@ mod get_legal_moves {
         ))));
 
         // Closed stock
-        TrumpState::update_is_closed(&mut state, true);
+        CloseStockState::update_is_closed(&mut state, true);
         let moves = SchnapsenTrickRules::get_legal_moves(&state, current_player);
         assert_eq!(2, moves.len());
         assert!(moves.contains(&SchnapsenMove::Card(SchnapsenCard::new(

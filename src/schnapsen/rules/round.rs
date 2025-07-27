@@ -7,8 +7,8 @@ use crate::schnapsen::result::{RoundPlayResult, TrickPlayResult};
 use crate::schnapsen::rules::SchnapsenError;
 use crate::schnapsen::rules::trick::SchnapsenTrickRules;
 use crate::state::common::{
-    ActiveMarriageState, CapturedCardsState, DeckState, DeclaredMarriageState, TrickState,
-    TrumpState,
+    ActiveMarriageState, CapturedCardsState, CloseStockState, DeckState, DeclaredMarriageState,
+    TrickState, TrumpState,
 };
 use crate::state::game::GameState;
 use crate::state::player::PlayerState;
@@ -28,7 +28,8 @@ impl SchnapsenRoundRules {
             + TrickState<Card = SchnapsenCard, Player = P>
             + TrumpState<Card = SchnapsenCard, Player = P>
             + DeckState<Card = SchnapsenCard>
-            + ActiveMarriageState<Suit = Suit>,
+            + ActiveMarriageState<Suit = Suit>
+            + CloseStockState<Card = SchnapsenCard>,
     {
         SchnapsenRoundRules::get_player_score(state, player) > WIN_CONDITION
     }
@@ -55,7 +56,8 @@ where
         + TrickState<Card = SchnapsenCard, Player = P>
         + TrumpState<Card = SchnapsenCard, Player = P>
         + DeckState<Card = SchnapsenCard>
-        + ActiveMarriageState<Suit = Suit>,
+        + ActiveMarriageState<Suit = Suit>
+        + CloseStockState<Card = SchnapsenCard>,
 {
     type Card = SchnapsenCard;
     type Move = SchnapsenMove<SchnapsenCard>;
@@ -129,7 +131,8 @@ where
                     GameState::set_current_player_idx(state, Some(winner));
 
                     // Draw cards
-                    if !DeckState::get_deck(state).is_empty() && !TrumpState::is_closed(state) {
+                    if !DeckState::get_deck(state).is_empty() && !CloseStockState::is_closed(state)
+                    {
                         let mut cards = DeckState::draw_cards(state, 2);
                         if cards.len() < 2 {
                             let trump_card = TrumpState::take_trump_card(state).unwrap();

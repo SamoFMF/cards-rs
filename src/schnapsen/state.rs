@@ -1,7 +1,9 @@
 use crate::card::common::CommonCard;
 use crate::deck::Deck;
 use crate::schnapsen::player::SchnapsenPlayer;
-use crate::state::common::{ActiveMarriageState, DeckState, TrickState, TrumpState};
+use crate::state::common::{
+    ActiveMarriageState, CloseStockState, DeckState, TrickState, TrumpState,
+};
 use crate::state::game::GameState;
 
 pub struct SchnapsenState<C: CommonCard> {
@@ -17,9 +19,7 @@ pub struct SchnapsenState<C: CommonCard> {
 
 impl<C: CommonCard + Deck> SchnapsenState<C> {
     pub fn new(starting_player: usize, num_players: usize) -> Self {
-        let players = (0..num_players)
-            .map(|_| SchnapsenPlayer::new())
-            .collect();
+        let players = (0..num_players).map(|_| SchnapsenPlayer::new()).collect();
 
         let deck = C::new();
         let trump_suit = deck.last().unwrap().get_suit().clone();
@@ -101,6 +101,10 @@ impl<C: CommonCard> TrumpState for SchnapsenState<C> {
         self.trump_suit = card.get_suit().clone();
         self.trump_card.replace(card)
     }
+}
+
+impl<C: CommonCard> CloseStockState for SchnapsenState<C> {
+    type Card = C;
 
     fn is_closed(&self) -> bool {
         self.is_closed
@@ -243,19 +247,19 @@ mod tests {
     #[test]
     fn test_is_closed() {
         let mut state: SchnapsenState<SchnapsenCard> = SchnapsenState::new(0, 2);
-        assert!(!TrumpState::is_closed(&state));
+        assert!(!CloseStockState::is_closed(&state));
 
-        TrumpState::update_is_closed(&mut state, false);
-        assert!(!TrumpState::is_closed(&state));
+        CloseStockState::update_is_closed(&mut state, false);
+        assert!(!CloseStockState::is_closed(&state));
 
-        TrumpState::update_is_closed(&mut state, true);
-        assert!(TrumpState::is_closed(&state));
+        CloseStockState::update_is_closed(&mut state, true);
+        assert!(CloseStockState::is_closed(&state));
 
-        TrumpState::update_is_closed(&mut state, true);
-        assert!(TrumpState::is_closed(&state));
+        CloseStockState::update_is_closed(&mut state, true);
+        assert!(CloseStockState::is_closed(&state));
 
-        TrumpState::update_is_closed(&mut state, false);
-        assert!(!TrumpState::is_closed(&state));
+        CloseStockState::update_is_closed(&mut state, false);
+        assert!(!CloseStockState::is_closed(&state));
     }
     // endregion
 
