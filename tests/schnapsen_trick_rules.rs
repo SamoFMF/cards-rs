@@ -1,107 +1,15 @@
-use cards::card::common::{CommonCard, Suit};
+use cards::card::common::Suit;
 use cards::rules::GameRules;
 use cards::schnapsen::card::{SchnapsenCard, SchnapsenValue};
 use cards::schnapsen::r#move::SchnapsenMove;
 use cards::schnapsen::rules::trick::SchnapsenTrickRules;
-use cards::schnapsen::state::SchnapsenState;
-use cards::state::common::{ActiveMarriageState, CloseStockState, DeckState, TrickState, TrumpState};
+use cards::state::common::{ActiveMarriageState, TrickState, TrumpState};
 use cards::state::game::GameState;
 use cards::state::player::PlayerState;
 
-enum SetTrump<C: CommonCard> {
-    Card(C),
-    Suit(C::Suit),
-}
+use crate::common::{GameStateOptions, setup_game_state};
 
-struct GameStateOptions {
-    starting_player: usize,
-    num_players: usize,
-    deck: Option<Vec<SchnapsenCard>>,
-    trick: Option<Vec<SchnapsenCard>>,
-    trump: Option<SetTrump<SchnapsenCard>>,
-    active_marriage: Option<Suit>,
-    is_closed: bool,
-}
-
-impl GameStateOptions {
-    fn new(starting_player: usize, num_players: usize) -> Self {
-        Self {
-            starting_player,
-            num_players,
-            deck: None,
-            trick: None,
-            trump: None,
-            active_marriage: None,
-            is_closed: false,
-        }
-    }
-
-    fn with_deck(mut self, deck: Vec<SchnapsenCard>) -> Self {
-        self.deck = Some(deck);
-        self
-    }
-
-    fn with_trick(mut self, trick: Vec<SchnapsenCard>) -> Self {
-        self.trick = Some(trick);
-        self
-    }
-
-    fn with_trump(mut self, trump: SetTrump<SchnapsenCard>) -> Self {
-        self.trump = Some(trump);
-        self
-    }
-
-    fn with_active_marriage(mut self, active_marriage: Suit) -> Self {
-        self.active_marriage = Some(active_marriage);
-        self
-    }
-
-    fn with_is_closed(mut self, is_closed: bool) -> Self {
-        self.is_closed = is_closed;
-        self
-    }
-}
-
-fn setup_game_state(options: GameStateOptions) -> SchnapsenState<SchnapsenCard> {
-    let mut state = SchnapsenState::new(options.starting_player, options.num_players);
-
-    if let Some(deck) = options.deck {
-        *DeckState::get_mut_deck(&mut state) = deck;
-    }
-
-    if let Some(trick) = options.trick {
-        for card in trick {
-            TrickState::clear_trick(&mut state);
-            TrickState::play_card(&mut state, card);
-        }
-    }
-
-    if let Some(trump) = options.trump {
-        match trump {
-            SetTrump::Card(trump) => TrumpState::swap_trump_card(&mut state, trump),
-            SetTrump::Suit(suit) => {
-                TrumpState::swap_trump_card(
-                    &mut state,
-                    SchnapsenCard::new(suit, SchnapsenValue::Jack),
-                );
-                TrumpState::take_trump_card(&mut state)
-            }
-        };
-    }
-
-    if let Some(active_marriage) = options.active_marriage {
-        ActiveMarriageState::set_active_marriage(&mut state, active_marriage);
-    }
-
-    CloseStockState::update_is_closed(&mut state, options.is_closed);
-
-    state
-}
-
-fn add_current_player_cards(state: &mut SchnapsenState<SchnapsenCard>, hand: Vec<SchnapsenCard>) {
-    let player = GameState::get_mut_current_player(state).unwrap();
-    PlayerState::add_cards_to_hand(player, hand);
-}
+mod common;
 
 #[test]
 #[should_panic(expected = "Game cannot be started at this level.")]
@@ -136,7 +44,10 @@ fn test_next_player() {
 }
 
 mod get_legal_moves {
+    use cards::schnapsen::state::SchnapsenClosedStock;
     use cards::state::common::CloseStockState;
+
+    use crate::common::{add_current_player_cards, SetTrump};
 
     use super::*;
 
@@ -209,7 +120,7 @@ mod get_legal_moves {
         assert!(moves.contains(&SchnapsenMove::CloseStock));
 
         // Closed stock
-        CloseStockState::update_is_closed(&mut state, true);
+        CloseStockState::close_stock(&mut state, SchnapsenClosedStock { player: current_player });
         let moves = SchnapsenTrickRules::get_legal_moves(&state, current_player);
         assert_eq!(8, moves.len());
         for card in PlayerState::get_hand(GameState::get_current_player(&state).unwrap()) {
@@ -271,7 +182,9 @@ mod get_legal_moves {
 
         #[test]
         fn test_rule_1_closed_stock() {
-            let options = GameStateOptions::new(0, 2).with_is_closed(true);
+            let player = 0;
+            let options =
+                GameStateOptions::new(player, 2).with_closed_stock(SchnapsenClosedStock { player });
             assert_rule_1(options);
         }
 
@@ -283,7 +196,9 @@ mod get_legal_moves {
 
         #[test]
         fn test_rule_2_closed_stock() {
-            let options = GameStateOptions::new(0, 2).with_is_closed(true);
+            let player = 0;
+            let options =
+                GameStateOptions::new(player, 2).with_closed_stock(SchnapsenClosedStock { player });
             assert_rule_2(options);
         }
 
@@ -295,7 +210,9 @@ mod get_legal_moves {
 
         #[test]
         fn test_rule_3_closed_stock() {
-            let options = GameStateOptions::new(0, 2).with_is_closed(true);
+            let player = 0;
+            let options =
+                GameStateOptions::new(player, 2).with_closed_stock(SchnapsenClosedStock { player });
             assert_rule_3(options);
         }
 
@@ -307,7 +224,9 @@ mod get_legal_moves {
 
         #[test]
         fn test_rule_4_closed_stock() {
-            let options = GameStateOptions::new(0, 2).with_is_closed(true);
+            let player = 0;
+            let options =
+                GameStateOptions::new(player, 2).with_closed_stock(SchnapsenClosedStock { player });
             assert_rule_4(options);
         }
 
@@ -464,7 +383,12 @@ mod get_legal_moves {
         ))));
 
         // Closed stock
-        CloseStockState::update_is_closed(&mut state, true);
+        CloseStockState::close_stock(
+            &mut state,
+            SchnapsenClosedStock {
+                player: current_player,
+            },
+        );
         let moves = SchnapsenTrickRules::get_legal_moves(&state, current_player);
         assert_eq!(2, moves.len());
         assert!(moves.contains(&SchnapsenMove::Card(SchnapsenCard::new(
@@ -485,6 +409,8 @@ mod get_legal_moves {
 
 mod play_move {
     use cards::schnapsen::result::TrickPlayResult;
+
+    use crate::common::{add_current_player_cards, SetTrump};
 
     use super::*;
 

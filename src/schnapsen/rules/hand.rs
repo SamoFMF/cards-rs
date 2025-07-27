@@ -6,6 +6,7 @@ use crate::schnapsen::r#move::SchnapsenMove;
 use crate::schnapsen::result::{HandPlayResult, TrickPlayResult};
 use crate::schnapsen::rules::SchnapsenError;
 use crate::schnapsen::rules::trick::SchnapsenTrickRules;
+use crate::schnapsen::state::SchnapsenClosedStock;
 use crate::state::common::{
     ActiveMarriageState, CapturedCardsState, CloseStockState, DeckState, DeclaredMarriageState,
     TrickState, TrumpState,
@@ -29,7 +30,7 @@ impl SchnapsenHandRules {
             + TrumpState<Card = SchnapsenCard, Player = P>
             + DeckState<Card = SchnapsenCard>
             + ActiveMarriageState<Suit = Suit>
-            + CloseStockState<Card = SchnapsenCard>,
+            + CloseStockState<Card = SchnapsenCard, ClosedStockState = SchnapsenClosedStock>,
     {
         SchnapsenHandRules::get_player_score(state, player) > WIN_CONDITION
     }
@@ -57,7 +58,7 @@ where
         + TrumpState<Card = SchnapsenCard, Player = P>
         + DeckState<Card = SchnapsenCard>
         + ActiveMarriageState<Suit = Suit>
-        + CloseStockState<Card = SchnapsenCard>,
+        + CloseStockState<Card = SchnapsenCard, ClosedStockState = SchnapsenClosedStock>,
 {
     type Card = SchnapsenCard;
     type Move = SchnapsenMove<SchnapsenCard>;
@@ -117,14 +118,24 @@ where
             TrickPlayResult::Continue => HandPlayResult::Continue,
             TrickPlayResult::Marriage => {
                 if Self::is_winner(state, player) {
+                    GameState::set_current_player_idx(state, None);
                     HandPlayResult::Over(player)
                 } else {
                     HandPlayResult::Continue
                 }
             }
             TrickPlayResult::Over(winner) => {
-                // todo: win conditions for closed stock are missing (winner not necessarily `winner`)
-                if Self::is_winner(state, winner) || Self::is_hand_over(state) {
+                if Self::is_winner(state, winner) {
+                    GameState::set_current_player_idx(state, None);
+                    HandPlayResult::Over(winner)
+                } else if Self::is_hand_over(state) {
+                    let winner = match CloseStockState::get_closed_state(state) {
+                        Some(closed_stock) => {
+                            GameState::set_current_player_idx(state, Some(closed_stock.player));
+                            SchnapsenHandRules::next_player(state).unwrap()
+                        }
+                        None => winner,
+                    };
                     GameState::set_current_player_idx(state, None);
                     HandPlayResult::Over(winner)
                 } else {
@@ -133,16 +144,14 @@ where
                     // Draw cards
                     if !DeckState::get_deck(state).is_empty() && !CloseStockState::is_closed(state)
                     {
-                        let mut cards = DeckState::draw_cards(state, 2);
-                        if cards.len() < 2 {
-                            let trump_card = TrumpState::take_trump_card(state).unwrap();
-                            cards.push(trump_card);
-                        }
-
-                        cards.into_iter().enumerate().for_each(|(i, card)| {
-                            let player = &mut GameState::get_mut_players(state)[i];
+                        for _ in 0..GameState::get_players(state).len() {
+                            let card = DeckState::draw_card(state)
+                                .or_else(|| TrumpState::take_trump_card(state))
+                                .unwrap(); // Safe to unwrap - either deck is not empty or trump card is not None
+                            let player = GameState::get_mut_current_player(state).unwrap(); // Safe to unwrap, we set current player to Some(winner) and then go to next player on each iteration
                             PlayerState::add_card_to_hand(player, card);
-                        })
+                            SchnapsenHandRules::next_player(state);
+                        }
                     }
 
                     HandPlayResult::Continue

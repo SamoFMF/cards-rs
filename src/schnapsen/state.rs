@@ -6,6 +6,10 @@ use crate::state::common::{
 };
 use crate::state::game::GameState;
 
+pub struct SchnapsenClosedStock {
+    pub player: usize,
+}
+
 pub struct SchnapsenState<C: CommonCard> {
     current_player: Option<usize>,
     players: Vec<SchnapsenPlayer<C>>,
@@ -14,7 +18,7 @@ pub struct SchnapsenState<C: CommonCard> {
     trump_card: Option<C>,
     trump_suit: C::Suit,
     active_marriage: Option<C::Suit>,
-    is_closed: bool,
+    closed_stock: Option<SchnapsenClosedStock>,
 }
 
 impl<C: CommonCard + Deck> SchnapsenState<C> {
@@ -32,7 +36,7 @@ impl<C: CommonCard + Deck> SchnapsenState<C> {
             trump_card: None,
             trump_suit,
             active_marriage: None,
-            is_closed: false,
+            closed_stock: None,
         }
     }
 }
@@ -105,13 +109,14 @@ impl<C: CommonCard> TrumpState for SchnapsenState<C> {
 
 impl<C: CommonCard> CloseStockState for SchnapsenState<C> {
     type Card = C;
+    type ClosedStockState = SchnapsenClosedStock;
 
-    fn is_closed(&self) -> bool {
-        self.is_closed
+    fn get_closed_state(&self) -> Option<&Self::ClosedStockState> {
+        self.closed_stock.as_ref()
     }
 
-    fn update_is_closed(&mut self, is_closed: bool) {
-        self.is_closed = is_closed;
+    fn close_stock(&mut self, state: Self::ClosedStockState) {
+        self.closed_stock.replace(state);
     }
 }
 
@@ -164,7 +169,7 @@ mod tests {
         assert!(state.trick.is_empty());
         assert!(state.trump_card.is_none()); // trump card is None, but trump suit has a value
         assert!(state.active_marriage.is_none());
-        assert!(!state.is_closed);
+        assert!(state.closed_stock.is_none());
     }
     // endregion
 
@@ -249,17 +254,11 @@ mod tests {
         let mut state: SchnapsenState<SchnapsenCard> = SchnapsenState::new(0, 2);
         assert!(!CloseStockState::is_closed(&state));
 
-        CloseStockState::update_is_closed(&mut state, false);
-        assert!(!CloseStockState::is_closed(&state));
-
-        CloseStockState::update_is_closed(&mut state, true);
+        CloseStockState::close_stock(&mut state, SchnapsenClosedStock { player: 0 });
         assert!(CloseStockState::is_closed(&state));
 
-        CloseStockState::update_is_closed(&mut state, true);
+        CloseStockState::close_stock(&mut state, SchnapsenClosedStock { player: 1 });
         assert!(CloseStockState::is_closed(&state));
-
-        CloseStockState::update_is_closed(&mut state, false);
-        assert!(!CloseStockState::is_closed(&state));
     }
     // endregion
 

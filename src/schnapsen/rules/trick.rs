@@ -5,7 +5,11 @@ use crate::schnapsen::card::{SchnapsenCard, SchnapsenValue};
 use crate::schnapsen::r#move::SchnapsenMove;
 use crate::schnapsen::result::TrickPlayResult;
 use crate::schnapsen::rules::SchnapsenError;
-use crate::state::common::{ActiveMarriageState, CapturedCardsState, CloseStockState, DeckState, DeclaredMarriageState, TrickState, TrumpState};
+use crate::schnapsen::state::SchnapsenClosedStock;
+use crate::state::common::{
+    ActiveMarriageState, CapturedCardsState, CloseStockState, DeckState, DeclaredMarriageState,
+    TrickState, TrumpState,
+};
 use crate::state::game::GameState;
 use crate::state::player::PlayerState;
 
@@ -73,7 +77,7 @@ where
         + TrumpState<Card = SchnapsenCard, Player = P>
         + DeckState<Card = SchnapsenCard>
         + ActiveMarriageState<Suit = Suit>
-        + CloseStockState<Card = SchnapsenCard>,
+        + CloseStockState<Card = SchnapsenCard, ClosedStockState = SchnapsenClosedStock>,
 {
     type Card = SchnapsenCard;
     type Move = SchnapsenMove<SchnapsenCard>;
@@ -222,7 +226,8 @@ where
                 TrickPlayResult::Continue
             }
             SchnapsenMove::CloseStock => {
-                CloseStockState::update_is_closed(state, true);
+                let close_state = SchnapsenClosedStock { player };
+                CloseStockState::close_stock(state, close_state);
                 TrickPlayResult::Continue
             }
         };

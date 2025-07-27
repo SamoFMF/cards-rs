@@ -56,9 +56,13 @@ pub trait TrumpState: GameState {
 
 pub trait CloseStockState: GameState {
     type Card: CommonCard;
+    type ClosedStockState;
 
-    fn is_closed(&self) -> bool;
-    fn update_is_closed(&mut self, is_closed: bool);
+    fn is_closed(&self) -> bool {
+        CloseStockState::get_closed_state(self).is_some()
+    }
+    fn get_closed_state(&self) -> Option<&Self::ClosedStockState>;
+    fn close_stock(&mut self, state: Self::ClosedStockState);
 }
 
 pub trait TrickState: GameState {
