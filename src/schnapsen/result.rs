@@ -5,12 +5,12 @@ pub enum TrickPlayResult {
 }
 
 #[derive(Debug)]
-pub enum RoundPlayResult {
+pub enum HandPlayResult {
     Continue,
     Over(usize), // todo: vec of points? What is player closed stock etc.?
 }
 
 pub enum MatchPlayResult {
     Continue,
-    Over(usize), // todo: more info - differentiate between round over vs game over vs neither?
+    Over(usize), // todo: more info - differentiate between hand over vs game over vs neither?
 }

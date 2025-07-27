@@ -5,8 +5,8 @@ use cards::card::common::Suit;
 use cards::rules::GameRules;
 use cards::schnapsen::card::{SchnapsenCard, SchnapsenValue};
 use cards::schnapsen::r#move::SchnapsenMove;
-use cards::schnapsen::result::RoundPlayResult;
-use cards::schnapsen::rules::round::SchnapsenRoundRules;
+use cards::schnapsen::result::HandPlayResult;
+use cards::schnapsen::rules::hand::SchnapsenHandRules;
 use cards::schnapsen::state::SchnapsenState;
 use cards::state::common::{DeckState, TrumpState};
 use cards::state::game::GameState;
@@ -62,12 +62,12 @@ fn get_user_input(prompt: &str) -> String {
 }
 
 fn main() {
-    println!("--- Starting Schnapsen Single Round Example ---");
+    println!("--- Starting Schnapsen Single Hand Example ---");
 
     let mut game_state = SchnapsenState::<SchnapsenCard>::new(0, 2);
-    SchnapsenRoundRules::start(&mut game_state, 1);
+    SchnapsenHandRules::start(&mut game_state, 1);
 
-    println!("\nRound has started");
+    println!("\nHand has started");
     println!("Initial trump card: {:?}", game_state.get_trump_card());
 
     loop {
@@ -81,7 +81,7 @@ fn main() {
         let deck_size = game_state.get_deck().len();
         println!("Deck size: {deck_size}");
 
-        let legal_moves = SchnapsenRoundRules::get_legal_moves(&mut game_state, current_player_idx);
+        let legal_moves = SchnapsenHandRules::get_legal_moves(&mut game_state, current_player_idx);
         println!("Legal moves:\n{legal_moves:?}");
 
         let played_move: SchnapsenMove<SchnapsenCard>;
@@ -102,13 +102,13 @@ fn main() {
 
         println!("Player {current_player_idx} attempts to play: {played_move:?}");
         let move_result =
-            SchnapsenRoundRules::play_move(&mut game_state, current_player_idx, played_move).unwrap();
+            SchnapsenHandRules::play_move(&mut game_state, current_player_idx, played_move).unwrap();
 
         println!("Move result: {move_result:?}");
         match move_result {
-            RoundPlayResult::Continue => {}
-            RoundPlayResult::Over(winner) => {
-                println!("Round over. Winner: {winner}");
+            HandPlayResult::Continue => {}
+            HandPlayResult::Over(winner) => {
+                println!("Hand over. Winner: {winner}");
                 break;
             }
         }

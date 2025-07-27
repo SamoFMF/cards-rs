@@ -73,8 +73,8 @@ pub trait DeckState: State {
     }
 }
 
-pub trait RoundGameState: State {
-    fn get_current_round_score(&self) -> &[i32];
+pub trait HandGameState: State {
+    fn get_current_hand_score(&self) -> &[i32];
     fn reset_for_new_trick(&mut self);
     fn get_cards_left_in_hands(&self) -> usize;
 }

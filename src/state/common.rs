@@ -85,4 +85,4 @@ pub trait ActiveMarriageState {
     fn reset_active_marriage(&mut self);
 }
 
-// todo: round & match state traits
+// todo: hand & match state traits

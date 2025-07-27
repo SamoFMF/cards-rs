@@ -3,7 +3,7 @@ use crate::card::common::{CommonCard, Suit};
 use crate::rules::GameRules;
 use crate::schnapsen::card::SchnapsenCard;
 use crate::schnapsen::r#move::SchnapsenMove;
-use crate::schnapsen::result::{RoundPlayResult, TrickPlayResult};
+use crate::schnapsen::result::{HandPlayResult, TrickPlayResult};
 use crate::schnapsen::rules::SchnapsenError;
 use crate::schnapsen::rules::trick::SchnapsenTrickRules;
 use crate::state::common::{
@@ -16,9 +16,9 @@ use crate::state::player::PlayerState;
 const WIN_CONDITION: u8 = 66;
 const DOUBLE_POINTS: u8 = 33;
 
-pub struct SchnapsenRoundRules;
+pub struct SchnapsenHandRules;
 
-impl SchnapsenRoundRules {
+impl SchnapsenHandRules {
     fn is_winner<P, S>(state: &S, player: usize) -> bool
     where
         P: PlayerState<Card = SchnapsenCard>
@@ -31,10 +31,10 @@ impl SchnapsenRoundRules {
             + ActiveMarriageState<Suit = Suit>
             + CloseStockState<Card = SchnapsenCard>,
     {
-        SchnapsenRoundRules::get_player_score(state, player) > WIN_CONDITION
+        SchnapsenHandRules::get_player_score(state, player) > WIN_CONDITION
     }
 
-    fn is_round_over<P, S>(state: &S) -> bool
+    fn is_hand_over<P, S>(state: &S) -> bool
     where
         P: PlayerState<Card = SchnapsenCard>,
         S: GameState<Player = P>
@@ -47,7 +47,7 @@ impl SchnapsenRoundRules {
     }
 }
 
-impl<P, S> GameRules<S> for SchnapsenRoundRules
+impl<P, S> GameRules<S> for SchnapsenHandRules
 where
     P: PlayerState<Card = SchnapsenCard>
         + CapturedCardsState<Card = SchnapsenCard>
@@ -61,7 +61,7 @@ where
 {
     type Card = SchnapsenCard;
     type Move = SchnapsenMove<SchnapsenCard>;
-    type PlayMoveResult = RoundPlayResult;
+    type PlayMoveResult = HandPlayResult;
     type Error = SchnapsenError<SchnapsenCard, Self::Move>;
     type Score = <SchnapsenCard as Card>::Score;
 
@@ -114,19 +114,19 @@ where
         r#move: Self::Move,
     ) -> Result<Self::PlayMoveResult, Self::Error> {
         let result = match SchnapsenTrickRules::play_move(state, player, r#move)? {
-            TrickPlayResult::Continue => RoundPlayResult::Continue,
+            TrickPlayResult::Continue => HandPlayResult::Continue,
             TrickPlayResult::Marriage => {
                 if Self::is_winner(state, player) {
-                    RoundPlayResult::Over(player)
+                    HandPlayResult::Over(player)
                 } else {
-                    RoundPlayResult::Continue
+                    HandPlayResult::Continue
                 }
             }
             TrickPlayResult::Over(winner) => {
                 // todo: win conditions for closed stock are missing (winner not necessarily `winner`)
-                if Self::is_winner(state, winner) || Self::is_round_over(state) {
+                if Self::is_winner(state, winner) || Self::is_hand_over(state) {
                     GameState::set_current_player_idx(state, None);
-                    RoundPlayResult::Over(winner)
+                    HandPlayResult::Over(winner)
                 } else {
                     GameState::set_current_player_idx(state, Some(winner));
 
@@ -145,7 +145,7 @@ where
                         })
                     }
 
-                    RoundPlayResult::Continue
+                    HandPlayResult::Continue
                 }
             }
         };

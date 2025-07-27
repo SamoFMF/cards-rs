@@ -3,7 +3,7 @@ use std::marker::PhantomData;
 use crate::card::Card;
 use crate::r#move::Move;
 
-pub mod round;
+pub mod hand;
 pub mod trick;
 
 #[derive(Debug)]
