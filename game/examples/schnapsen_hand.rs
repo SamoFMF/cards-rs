@@ -1,16 +1,16 @@
 use std::io;
 use std::io::Write;
 
-use cards::card::common::Suit;
-use cards::rules::GameRules;
-use cards::schnapsen::card::{SchnapsenCard, SchnapsenValue};
-use cards::schnapsen::r#move::SchnapsenMove;
-use cards::schnapsen::result::HandPlayResult;
-use cards::schnapsen::rules::hand::SchnapsenHandRules;
-use cards::schnapsen::state::SchnapsenState;
-use cards::state::common::{DeckState, TrumpState};
-use cards::state::game::GameState;
-use cards::state::player::PlayerState;
+use game::card::common::Suit;
+use game::rules::GameRules;
+use game::schnapsen::card::{SchnapsenCard, SchnapsenValue};
+use game::schnapsen::r#move::SchnapsenMove;
+use game::schnapsen::result::HandPlayResult;
+use game::schnapsen::rules::hand::SchnapsenHandRules;
+use game::schnapsen::state::SchnapsenState;
+use game::state::common::{DeckState, TrumpState};
+use game::state::game::GameState;
+use game::state::player::PlayerState;
 
 fn parse_suit(suit: &str) -> Option<Suit> {
     match suit {
@@ -102,7 +102,8 @@ fn main() {
 
         println!("Player {current_player_idx} attempts to play: {played_move:?}");
         let move_result =
-            SchnapsenHandRules::play_move(&mut game_state, current_player_idx, played_move).unwrap();
+            SchnapsenHandRules::play_move(&mut game_state, current_player_idx, played_move)
+                .unwrap();
 
         println!("Move result: {move_result:?}");
         match move_result {

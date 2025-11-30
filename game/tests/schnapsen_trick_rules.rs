@@ -1,11 +1,11 @@
-use cards::card::common::Suit;
-use cards::rules::GameRules;
-use cards::schnapsen::card::{SchnapsenCard, SchnapsenValue};
-use cards::schnapsen::r#move::SchnapsenMove;
-use cards::schnapsen::rules::trick::SchnapsenTrickRules;
-use cards::state::common::{ActiveMarriageState, TrickState, TrumpState};
-use cards::state::game::GameState;
-use cards::state::player::PlayerState;
+use game::card::common::Suit;
+use game::rules::GameRules;
+use game::schnapsen::card::{SchnapsenCard, SchnapsenValue};
+use game::schnapsen::r#move::SchnapsenMove;
+use game::schnapsen::rules::trick::SchnapsenTrickRules;
+use game::state::common::{ActiveMarriageState, TrickState, TrumpState};
+use game::state::game::GameState;
+use game::state::player::PlayerState;
 
 use crate::common::{GameStateOptions, setup_game_state};
 
@@ -44,10 +44,10 @@ fn test_next_player() {
 }
 
 mod get_legal_moves {
-    use cards::schnapsen::state::SchnapsenClosedStock;
-    use cards::state::common::CloseStockState;
+    use game::schnapsen::state::SchnapsenClosedStock;
+    use game::state::common::CloseStockState;
 
-    use crate::common::{add_current_player_cards, SetTrump};
+    use crate::common::{SetTrump, add_current_player_cards};
 
     use super::*;
 
@@ -120,7 +120,12 @@ mod get_legal_moves {
         assert!(moves.contains(&SchnapsenMove::CloseStock));
 
         // Closed stock
-        CloseStockState::close_stock(&mut state, SchnapsenClosedStock { player: current_player });
+        CloseStockState::close_stock(
+            &mut state,
+            SchnapsenClosedStock {
+                player: current_player,
+            },
+        );
         let moves = SchnapsenTrickRules::get_legal_moves(&state, current_player);
         assert_eq!(8, moves.len());
         for card in PlayerState::get_hand(GameState::get_current_player(&state).unwrap()) {
@@ -408,9 +413,9 @@ mod get_legal_moves {
 }
 
 mod play_move {
-    use cards::schnapsen::result::TrickPlayResult;
+    use game::schnapsen::result::TrickPlayResult;
 
-    use crate::common::{add_current_player_cards, SetTrump};
+    use crate::common::{SetTrump, add_current_player_cards};
 
     use super::*;
 

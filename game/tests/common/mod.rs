@@ -1,9 +1,11 @@
-use cards::card::common::{CommonCard, Suit};
-use cards::schnapsen::card::{SchnapsenCard, SchnapsenValue};
-use cards::schnapsen::state::{SchnapsenClosedStock, SchnapsenState};
-use cards::state::common::{ActiveMarriageState, CloseStockState, DeckState, TrickState, TrumpState};
-use cards::state::game::GameState;
-use cards::state::player::PlayerState;
+use game::card::common::{CommonCard, Suit};
+use game::schnapsen::card::{SchnapsenCard, SchnapsenValue};
+use game::schnapsen::state::{SchnapsenClosedStock, SchnapsenState};
+use game::state::common::{
+    ActiveMarriageState, CloseStockState, DeckState, TrickState, TrumpState,
+};
+use game::state::game::GameState;
+use game::state::player::PlayerState;
 
 pub enum SetTrump<C: CommonCard> {
     Card(C),
@@ -97,7 +99,10 @@ pub fn setup_game_state(options: GameStateOptions) -> SchnapsenState<SchnapsenCa
     state
 }
 
-pub fn add_current_player_cards(state: &mut SchnapsenState<SchnapsenCard>, hand: Vec<SchnapsenCard>) {
+pub fn add_current_player_cards(
+    state: &mut SchnapsenState<SchnapsenCard>,
+    hand: Vec<SchnapsenCard>,
+) {
     let player = GameState::get_mut_current_player(state).unwrap();
     PlayerState::add_cards_to_hand(player, hand);
 }
