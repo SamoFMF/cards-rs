@@ -1,7 +1,7 @@
 use crate::state::AppState;
 use axum::body::Bytes;
 use axum::extract::ws::{CloseFrame, Message, Utf8Bytes, WebSocket};
-use axum::extract::{ws, ConnectInfo, State, WebSocketUpgrade};
+use axum::extract::{ConnectInfo, State, WebSocketUpgrade, ws};
 use axum::response::IntoResponse;
 use std::net::SocketAddr;
 use std::sync::Arc;
