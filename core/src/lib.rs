@@ -1,14 +1,8 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+use uuid::Uuid;
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+pub mod game;
+pub mod lobby;
+pub mod room;
 
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
-}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct PlayerId(pub Uuid);
