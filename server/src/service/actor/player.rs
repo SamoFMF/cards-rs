@@ -2,7 +2,7 @@ use crate::model::lobby::command::{LobbyAction, LobbyCommand};
 use crate::state::AppState;
 use axum::body::Bytes;
 use axum::extract::ws::{Message, WebSocket};
-use core::{PlayerId, room::RoomId};
+use cards_core::{PlayerId, room::RoomId};
 use futures_util::SinkExt;
 use futures_util::stream::{SplitSink, SplitStream, StreamExt};
 use protocol::message::ClientMessage;

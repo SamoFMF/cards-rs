@@ -3,7 +3,7 @@ pub mod room;
 
 use crate::state::lobby::LobbyState;
 use crate::state::room::RoomSenders;
-use core::{
+use cards_core::{
     PlayerId,
     room::{RoomId, RoomSummary},
 };

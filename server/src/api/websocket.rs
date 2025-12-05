@@ -2,7 +2,7 @@ use crate::service::actor::player::PlayerActor;
 use crate::state::AppState;
 use axum::extract::{ConnectInfo, State, WebSocketUpgrade};
 use axum::response::IntoResponse;
-use core::room::Room;
+use cards_core::room::Room;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use tracing::info;

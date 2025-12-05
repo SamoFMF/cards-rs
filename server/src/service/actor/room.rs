@@ -1,7 +1,7 @@
 use crate::model::lobby::event::LobbyEvent;
 use crate::model::room::event::RoomEvent;
 use crate::state::AppState;
-use core::room::{Room, command::RoomCommand};
+use cards_core::room::{Room, command::RoomCommand};
 use std::sync::Arc;
 use tokio::sync::mpsc;
 use tracing::{debug, info};

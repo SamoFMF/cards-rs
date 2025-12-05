@@ -1,4 +1,4 @@
-use core::{PlayerId, room::RoomStatus};
+use cards_core::{PlayerId, room::RoomStatus};
 
 pub enum RoomEvent {
     Close(PlayerId),

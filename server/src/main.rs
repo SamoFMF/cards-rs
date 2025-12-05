@@ -1,7 +1,7 @@
 use crate::service::actor::lobby::LobbyActor;
 use crate::state::AppState;
 use crate::state::lobby::LobbyState;
-use core::{game::print::PrintGame, lobby::simple::SimpleLobby, room::simple::SimpleRoom};
+use cards_core::{game::print::PrintGame, lobby::simple::SimpleLobby, room::simple::SimpleRoom};
 use server::routes;
 use std::net::SocketAddr;
 use std::sync::Arc;

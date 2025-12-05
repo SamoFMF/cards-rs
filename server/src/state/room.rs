@@ -1,5 +1,5 @@
 use crate::model::room::event::RoomEvent;
-use core::room::command::RoomCommand;
+use cards_core::room::command::RoomCommand;
 use tokio::sync::mpsc;
 
 pub struct RoomSenders {

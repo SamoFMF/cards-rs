@@ -2,7 +2,7 @@ use crate::api::websocket;
 use crate::state::AppState;
 use axum::Router;
 use axum::routing::any;
-use core::room::Room;
+use cards_core::room::Room;
 use std::sync::Arc;
 use tower_http::trace::{DefaultOnRequest, DefaultOnResponse, TraceLayer};
 

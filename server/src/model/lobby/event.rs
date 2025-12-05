@@ -1,4 +1,4 @@
-use core::{PlayerId, room::RoomId};
+use cards_core::{PlayerId, room::RoomId};
 
 pub enum LobbyEvent {
     JoinRoom(PlayerId, RoomId),

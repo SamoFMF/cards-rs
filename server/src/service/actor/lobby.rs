@@ -4,7 +4,7 @@ use crate::model::room::event::RoomEvent;
 use crate::service::actor::room::RoomActor;
 use crate::state::AppState;
 use crate::state::room::RoomSenders;
-use core::{
+use cards_core::{
     PlayerId,
     lobby::Lobby,
     room::{Room, RoomId},

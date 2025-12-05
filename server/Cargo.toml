@@ -5,7 +5,7 @@ edition = "2024"
 
 [dependencies]
 axum = { workspace = true, features = ["ws"] }
-core = { workspace = true }
+cards-core = { workspace = true }
 dashmap = { workspace = true }
 futures-util = { workspace = true }
 protocol = { workspace = true }
