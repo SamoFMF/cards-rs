@@ -106,6 +106,7 @@ checksum = "9555578bc9e57714c812a1f84e4fc5b4d21fcb063490c624de019f7464c91268"
 name = "core"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "uuid",
 ]
 
@@ -382,9 +383,9 @@ dependencies = [
 
 [[package]]
 name = "log"
-version = "0.4.28"
+version = "0.4.29"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "34080505efa8e45a4b816c349525ebe327ceaa8559756f0356cba97ef3bf7432"
+checksum = "5e5032e24019045c762d3c0f28f5b6b8bbf38563a65908389bf7978758920897"
 
 [[package]]
 name = "matchit"
@@ -641,8 +642,10 @@ name = "server"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "core",
  "dashmap",
  "futures-util",
+ "protocol",
  "tokio",
  "tower-http",
  "tracing",
@@ -932,6 +935,7 @@ checksum = "2f87b8aa10b915a06587d0dec516c282ff295b475d94abf425d62b57710070a2"
 dependencies = [
  "getrandom",
  "js-sys",
+ "serde",
  "wasm-bindgen",
 ]
 

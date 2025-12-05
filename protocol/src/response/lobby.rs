@@ -1,4 +1,9 @@
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize)]
-pub struct LobbyResponse;
+#[serde(tag = "type", content = "data")]
+pub enum LobbyResponse<R> {
+    ListRooms(Vec<R>),
+    RoomOpened(R),
+    RoomClosed(R),
+}

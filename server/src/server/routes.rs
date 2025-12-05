@@ -2,12 +2,13 @@ use crate::api::websocket;
 use crate::state::AppState;
 use axum::Router;
 use axum::routing::any;
+use core::room::Room;
 use std::sync::Arc;
 use tower_http::trace::{DefaultOnRequest, DefaultOnResponse, TraceLayer};
 
-pub fn server_routes(state: Arc<AppState>) -> Router {
+pub fn server_routes<R: Room>(state: Arc<AppState>) -> Router {
     Router::new()
-        .nest("/ws", websocket_routes(state))
+        .nest("/ws", websocket_routes::<R>(state))
         .nest("/api/v1", rest_routes())
         .layer(
             TraceLayer::new_for_http()
@@ -16,9 +17,9 @@ pub fn server_routes(state: Arc<AppState>) -> Router {
         )
 }
 
-fn websocket_routes(state: Arc<AppState>) -> Router {
+fn websocket_routes<R: Room>(state: Arc<AppState>) -> Router {
     Router::new()
-        .route("/", any(websocket::handler))
+        .route("/", any(websocket::handler::<R>))
         .with_state(state)
 }
 

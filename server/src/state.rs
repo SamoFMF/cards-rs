@@ -1,14 +1,28 @@
+pub mod lobby;
+pub mod room;
+
+use crate::state::lobby::LobbyState;
+use crate::state::room::RoomSenders;
+use core::{
+    PlayerId,
+    room::{RoomId, RoomSummary},
+};
 use dashmap::DashMap;
-use uuid::Uuid;
+use protocol::message::ServerMessage;
+use tokio::sync::mpsc;
 
 pub struct AppState {
-    pub connections: DashMap<Uuid, tokio::sync::mpsc::Sender<()>>,
+    pub connections: DashMap<PlayerId, mpsc::UnboundedSender<ServerMessage<(), RoomSummary>>>,
+    pub lobby: LobbyState,
+    pub rooms: DashMap<RoomId, RoomSenders>,
 }
 
 impl AppState {
-    pub fn new() -> Self {
+    pub fn new(lobby: LobbyState) -> Self {
         Self {
             connections: DashMap::new(),
+            lobby,
+            rooms: DashMap::new(),
         }
     }
 }

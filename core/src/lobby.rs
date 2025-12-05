@@ -1,14 +1,14 @@
 pub mod simple;
 
 use crate::PlayerId;
-use crate::room::{Room, RoomId, RoomSummary};
+use crate::room::{RoomId, RoomSummary};
 
 pub trait Lobby: Send + Sync + 'static {
-    type Room: Room;
-
     fn join(&mut self, player: PlayerId) -> bool;
     fn leave(&mut self, player: &PlayerId) -> bool;
-    fn create_room(&mut self, owner: PlayerId) -> RoomId;
-    fn list_rooms(&self) -> Vec<RoomSummary>;
-    fn get_room(&self, room: &RoomId) -> Option<&Self::Room>;
+    fn add_room(&mut self, id: RoomId, summary: RoomSummary);
+    fn remove_room(&mut self, id: &RoomId) -> Option<RoomSummary>;
+    fn list_rooms(&self) -> Vec<&RoomSummary>;
+    fn get_room(&self, room: &RoomId) -> Option<&RoomSummary>;
+    fn get_room_mut(&mut self, room: &RoomId) -> Option<&mut RoomSummary>;
 }

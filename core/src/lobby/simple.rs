@@ -1,19 +1,15 @@
 use crate::PlayerId;
 use crate::lobby::Lobby;
-use crate::room::{Room, RoomId, RoomSummary};
+use crate::room::{RoomId, RoomSummary};
 use std::collections::{HashMap, HashSet};
 
-pub struct SimpleLobby<R> {
+#[derive(Clone, Default)]
+pub struct SimpleLobby {
     pub players: HashSet<PlayerId>,
-    pub rooms: HashMap<RoomId, R>,
+    pub rooms: HashMap<RoomId, RoomSummary>,
 }
 
-impl<R> Lobby for SimpleLobby<R>
-where
-    R: Room + Clone + Into<RoomSummary> + Sync,
-{
-    type Room = R;
-
+impl Lobby for SimpleLobby {
     fn join(&mut self, player: PlayerId) -> bool {
         self.players.insert(player)
     }
@@ -22,24 +18,23 @@ where
         self.players.remove(player)
     }
 
-    fn create_room(&mut self, owner: PlayerId) -> RoomId {
-        let room = R::open(owner);
-        let id = room.id();
-        self.rooms.insert(id, room);
-
-        id
+    fn add_room(&mut self, id: RoomId, summary: RoomSummary) {
+        self.rooms.insert(id, summary);
     }
 
-    fn list_rooms(&self) -> Vec<RoomSummary> {
-        self.rooms
-            .iter()
-            .map(|(_, value)| value)
-            .cloned()
-            .map(Into::into)
-            .collect()
+    fn remove_room(&mut self, id: &RoomId) -> Option<RoomSummary> {
+        self.rooms.remove(id)
     }
 
-    fn get_room(&self, room: &RoomId) -> Option<&Self::Room> {
+    fn list_rooms(&self) -> Vec<&RoomSummary> {
+        self.rooms.values().collect()
+    }
+
+    fn get_room(&self, room: &RoomId) -> Option<&RoomSummary> {
         self.rooms.get(room)
+    }
+
+    fn get_room_mut(&mut self, room: &RoomId) -> Option<&mut RoomSummary> {
+        self.rooms.get_mut(room)
     }
 }

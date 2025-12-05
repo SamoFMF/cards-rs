@@ -3,6 +3,7 @@ use crate::game::Game;
 use crate::room::{Room, RoomId, RoomStatus};
 use uuid::Uuid;
 
+#[derive(Clone, Debug)]
 pub struct SimpleRoom<G: Game> {
     pub id: RoomId,
     pub game: G,
@@ -22,12 +23,28 @@ impl<G: Game> Room for SimpleRoom<G> {
         }
     }
 
-    fn close(self) {
-        // Do nothing
+    fn close(&mut self, player_id: Option<PlayerId>) -> bool {
+        if let Some(player_id) = player_id {
+            self.owner() == player_id
+        } else {
+            self.players.is_empty()
+        }
     }
 
     fn id(&self) -> RoomId {
         self.id
+    }
+
+    fn owner(&self) -> PlayerId {
+        self.players[0]
+    }
+
+    fn num_players(&self) -> usize {
+        self.players.len()
+    }
+
+    fn status(&self) -> RoomStatus {
+        self.status
     }
 
     fn join(&mut self, player: PlayerId) -> bool {
@@ -46,10 +63,6 @@ impl<G: Game> Room for SimpleRoom<G> {
         } else {
             false
         }
-    }
-
-    fn status(&self) -> RoomStatus {
-        self.status
     }
 
     fn update_status(&mut self, status: RoomStatus) {

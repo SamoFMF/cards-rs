@@ -5,6 +5,7 @@ use crate::response::lobby::LobbyResponse;
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize)]
+#[serde(tag = "type", content = "data")]
 pub enum ClientMessage<T> {
     Auth(AuthRequest),
     Lobby(LobbyRequest),
@@ -12,8 +13,21 @@ pub enum ClientMessage<T> {
 }
 
 #[derive(Serialize, Deserialize)]
-pub enum ServerMessage<T> {
+#[serde(tag = "type", content = "data")]
+pub enum ServerMessage<T, R> {
     Auth(AuthResponse),
-    Lobby(LobbyResponse),
+    Lobby(LobbyResponse<R>),
     Game(T),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use uuid::Uuid;
+
+    #[test]
+    fn foo() {
+        let x: ClientMessage<()> = ClientMessage::Lobby(LobbyRequest::JoinRoom(Uuid::new_v4()));
+        println!("{}", serde_json::to_string(&x).unwrap());
+    }
 }
