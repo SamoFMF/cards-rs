@@ -1,7 +1,7 @@
-use crate::api::{room, websocket};
+use crate::api::{player, room, websocket};
 use crate::state::AppState;
-use axum::Router;
 use axum::routing::{any, get};
+use axum::Router;
 use cards_core::room::Room;
 use std::sync::Arc;
 use tower_http::trace::{DefaultOnRequest, DefaultOnResponse, TraceLayer};
@@ -26,5 +26,7 @@ fn websocket_routes<R: Room>(state: Arc<AppState>) -> Router {
 fn rest_routes(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/room", get(room::list_rooms))
+        .route("/player", get(player::get_players))
+        .route("/player/{id}", get(player::get_player))
         .with_state(state)
 }

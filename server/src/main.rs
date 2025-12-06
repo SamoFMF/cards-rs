@@ -1,6 +1,8 @@
 use crate::service::actor::lobby::LobbyActor;
-use crate::state::AppState;
+use crate::service::actor::player_registry::PlayerRegistryActor;
 use crate::state::lobby::LobbyState;
+use crate::state::player_registry::PlayerRegistryState;
+use crate::state::AppState;
 use cards_core::{game::print::PrintGame, lobby::simple::SimpleLobby, room::simple::SimpleRoom};
 use server::routes;
 use std::net::SocketAddr;
@@ -21,18 +23,29 @@ type Room = SimpleRoom<PrintGame>;
 async fn main() {
     tracing_subscriber::fmt::init();
 
-    let (command_tx, command_rx) = mpsc::channel(32);
-    let (event_tx, event_rx) = mpsc::channel(32);
+    let (lobby_command_tx, lobby_command_rx) = mpsc::channel(32);
+    let (lobby_event_tx, lobby_event_rx) = mpsc::channel(32);
     let lobby_state = LobbyState {
-        command_tx,
-        event_tx,
+        command_tx: lobby_command_tx,
+        event_tx: lobby_event_tx,
     };
 
-    let state = Arc::new(AppState::new(lobby_state));
+    let (player_command_tx, player_command_rx) = mpsc::channel(32);
+    let (player_event_tx, player_event_rx) = mpsc::channel(32);
+    let player_state = PlayerRegistryState {
+        command_tx: player_command_tx,
+        event_tx: player_event_tx,
+    };
+
+    let state = Arc::new(AppState::new(lobby_state, player_state));
 
     let lobby = SimpleLobby::default();
-    let lobby = LobbyActor::new(lobby, Arc::clone(&state), command_rx, event_rx);
+    let lobby = LobbyActor::new(lobby, Arc::clone(&state), lobby_command_rx, lobby_event_rx);
     tokio::spawn(lobby.run::<Room>());
+
+    let player_registry =
+        PlayerRegistryActor::new(Arc::clone(&state), player_command_rx, player_event_rx);
+    tokio::spawn(player_registry.run());
 
     let app = routes::server_routes::<Room>(state);
     let listener = TcpListener::bind("[::]:8080").await.unwrap();

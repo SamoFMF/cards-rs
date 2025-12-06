@@ -1,6 +1,7 @@
 use crate::request::lobby::LobbyRequest;
 use crate::request::room::RoomRequest;
 use crate::response::lobby::LobbyResponse;
+use crate::response::player::PlayerResponse;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -15,5 +16,6 @@ pub enum ClientMessage<T> {
 #[serde(tag = "type", content = "data")]
 pub enum ServerMessage<T> {
     Lobby(LobbyResponse),
+    Player(PlayerResponse),
     Game(T),
 }

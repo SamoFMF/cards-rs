@@ -1,10 +1,12 @@
 use crate::model::lobby::command::{LobbyAction, LobbyCommand};
+use crate::model::player_registry::event::PlayerRegistryEvent;
 use crate::state::AppState;
 use axum::body::Bytes;
 use axum::extract::ws::{Message, WebSocket};
+use cards_core::player::summary::PlayerSummary;
 use cards_core::PlayerId;
-use futures_util::SinkExt;
 use futures_util::stream::{SplitSink, SplitStream, StreamExt};
+use futures_util::SinkExt;
 use protocol::message::ClientMessage;
 use protocol::request::lobby::LobbyRequest;
 use protocol::request::room::RoomRequest;
@@ -43,6 +45,15 @@ impl PlayerActor {
         let (tx, mut rx) = mpsc::unbounded_channel();
 
         self.state.connections.insert(player_id, tx);
+
+        self.state
+            .player_registry
+            .event_tx
+            .send(PlayerRegistryEvent::Register(PlayerSummary {
+                id: player_id,
+            }))
+            .await
+            .unwrap();
 
         loop {
             tokio::select! {
