@@ -1,11 +1,11 @@
+use cards_core::room::RoomId;
 use serde::{Deserialize, Serialize};
-use uuid::Uuid;
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "type", content = "data")]
 pub enum LobbyRequest {
     CreateRoom,
-    JoinRoom(Uuid),
-    LeaveRoom(Uuid),
-    CloseRoom(Uuid),
+    JoinRoom(RoomId),
+    LeaveRoom(RoomId),
+    CloseRoom(RoomId),
 }

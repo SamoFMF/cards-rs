@@ -2,9 +2,9 @@ use crate::model::lobby::command::{LobbyAction, LobbyCommand};
 use crate::state::AppState;
 use axum::body::Bytes;
 use axum::extract::ws::{Message, WebSocket};
-use cards_core::{PlayerId, room::RoomId};
-use futures_util::SinkExt;
+use cards_core::PlayerId;
 use futures_util::stream::{SplitSink, SplitStream, StreamExt};
+use futures_util::SinkExt;
 use protocol::message::ClientMessage;
 use protocol::request::lobby::LobbyRequest;
 use protocol::utils::{deserialize, serialize};
@@ -67,6 +67,7 @@ impl PlayerActor {
 
         let msg = match msg {
             Message::Binary(bytes) => deserialize::<ClientMessage<()>>(&bytes).unwrap(), // todo: unwrap
+            Message::Text(text) => deserialize::<ClientMessage<()>>(text.as_bytes()).unwrap(), // todo: unwrap
             Message::Close(_) => {
                 info!(?player_id, "Received close message");
                 return Ok(());
@@ -78,13 +79,12 @@ impl PlayerActor {
         };
 
         match msg {
-            ClientMessage::Auth(_) => todo!(),
             ClientMessage::Lobby(request) => {
                 let action = match request {
                     LobbyRequest::CreateRoom => LobbyAction::CreateRoom,
-                    LobbyRequest::JoinRoom(room_id) => LobbyAction::JoinRoom(RoomId(room_id)),
-                    LobbyRequest::LeaveRoom(room_id) => LobbyAction::LeaveRoom(RoomId(room_id)),
-                    LobbyRequest::CloseRoom(room_id) => LobbyAction::CloseRoom(RoomId(room_id)),
+                    LobbyRequest::JoinRoom(room_id) => LobbyAction::JoinRoom(room_id),
+                    LobbyRequest::LeaveRoom(room_id) => LobbyAction::LeaveRoom(room_id),
+                    LobbyRequest::CloseRoom(room_id) => LobbyAction::CloseRoom(room_id),
                 };
 
                 let command = LobbyCommand { player_id, action };

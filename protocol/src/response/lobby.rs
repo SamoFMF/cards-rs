@@ -1,9 +1,9 @@
 use serde::{Deserialize, Serialize};
+use cards_core::room::RoomSummary;
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "type", content = "data")]
-pub enum LobbyResponse<R> {
-    ListRooms(Vec<R>),
-    RoomOpened(R),
-    RoomClosed(R),
+pub enum LobbyResponse {
+    RoomOpened(RoomSummary),
+    RoomClosed(RoomSummary),
 }
