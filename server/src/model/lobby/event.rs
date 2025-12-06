@@ -1,7 +1,7 @@
-use cards_core::{PlayerId, room::RoomId};
+use cards_core::room::RoomId;
+use cards_core::room::RoomSummary;
 
 pub enum LobbyEvent {
-    JoinRoom(PlayerId, RoomId),
-    LeaveRoom(PlayerId, RoomId),
+    UpdateRoom(RoomSummary),
     CloseRoom(RoomId),
 }

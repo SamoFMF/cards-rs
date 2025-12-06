@@ -1,8 +1,8 @@
-use cards_core::{PlayerId, room::RoomStatus};
+use cards_core::PlayerId;
 
 pub enum RoomEvent {
     Close(PlayerId),
     Join(PlayerId),
     Leave(PlayerId),
-    UpdateStatus(RoomStatus),
+    StartGame(PlayerId),
 }

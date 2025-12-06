@@ -3,12 +3,14 @@ use crate::state::AppState;
 use axum::body::Bytes;
 use axum::extract::ws::{Message, WebSocket};
 use cards_core::PlayerId;
-use futures_util::stream::{SplitSink, SplitStream, StreamExt};
 use futures_util::SinkExt;
+use futures_util::stream::{SplitSink, SplitStream, StreamExt};
 use protocol::message::ClientMessage;
 use protocol::request::lobby::LobbyRequest;
+use protocol::request::room::RoomRequest;
 use protocol::utils::{deserialize, serialize};
 use std::net::SocketAddr;
+use std::ops::ControlFlow;
 use std::sync::Arc;
 use tokio::sync::mpsc;
 use tracing::{error, info};
@@ -39,12 +41,17 @@ impl PlayerActor {
 
         // todo: move both channel/ws-related lines out of `run`
         let (tx, mut rx) = mpsc::unbounded_channel();
+
         self.state.connections.insert(player_id, tx);
 
         loop {
             tokio::select! {
-                Some(Ok(msg)) = self.socket.receiver.next() => if let Err(err) = self.handle_client_message(msg, player_id).await {
-                    error!(?err, "Error handling client message");
+                Some(Ok(msg)) = self.socket.receiver.next() => match self.handle_client_message(msg, player_id).await {
+                    Ok(ControlFlow::Break(_)) => {
+                        break;
+                    }
+                    Err(err) => {error!(?err, "Error handling client message");}
+                    _ => {}
                 },
                 Some(msg) = rx.recv() => {
                     let msg = serialize(&msg).unwrap(); // todo: unwrap
@@ -56,13 +63,27 @@ impl PlayerActor {
             }
         }
 
+        self.state
+            .lobby
+            .command_tx
+            .send(LobbyCommand {
+                player_id,
+                action: LobbyAction::Leave,
+            })
+            .await
+            .unwrap();
+
         self.state.connections.remove(&player_id);
 
         info!(?player_id, ?self.who, "Player actor stopped");
     }
 
     // todo: result, generic type for ClientMessage
-    async fn handle_client_message(&self, msg: Message, player_id: PlayerId) -> Result<(), ()> {
+    async fn handle_client_message(
+        &self,
+        msg: Message,
+        player_id: PlayerId,
+    ) -> Result<ControlFlow<()>, ()> {
         info!(?msg, "Received msg");
 
         let msg = match msg {
@@ -70,21 +91,31 @@ impl PlayerActor {
             Message::Text(text) => deserialize::<ClientMessage<()>>(text.as_bytes()).unwrap(), // todo: unwrap
             Message::Close(_) => {
                 info!(?player_id, "Received close message");
-                return Ok(());
+                return Ok(ControlFlow::Break(()));
             }
             _ => {
                 info!(?player_id, "Received unknown message");
-                return Ok(());
+                return Ok(ControlFlow::Continue(()));
             }
         };
 
         match msg {
             ClientMessage::Lobby(request) => {
                 let action = match request {
-                    LobbyRequest::CreateRoom => LobbyAction::CreateRoom,
-                    LobbyRequest::JoinRoom(room_id) => LobbyAction::JoinRoom(room_id),
-                    LobbyRequest::LeaveRoom(room_id) => LobbyAction::LeaveRoom(room_id),
-                    LobbyRequest::CloseRoom(room_id) => LobbyAction::CloseRoom(room_id),
+                    LobbyRequest::Join => LobbyAction::Join,
+                    LobbyRequest::Leave => LobbyAction::Leave,
+                };
+
+                let command = LobbyCommand { player_id, action };
+                self.state.lobby.command_tx.send(command).await.unwrap(); // todo
+            }
+            ClientMessage::Room(request) => {
+                let action = match request {
+                    RoomRequest::Create => LobbyAction::CreateRoom,
+                    RoomRequest::Join(room_id) => LobbyAction::JoinRoom(room_id),
+                    RoomRequest::Leave(room_id) => LobbyAction::LeaveRoom(room_id),
+                    RoomRequest::Close(room_id) => LobbyAction::CloseRoom(room_id),
+                    RoomRequest::Start(room_id) => LobbyAction::StartRoom(room_id),
                 };
 
                 let command = LobbyCommand { player_id, action };
@@ -93,6 +124,6 @@ impl PlayerActor {
             ClientMessage::Game(_) => todo!(),
         }
 
-        Ok(())
+        Ok(ControlFlow::Continue(()))
     }
 }

@@ -3,7 +3,7 @@ pub mod room;
 
 use crate::state::lobby::LobbyState;
 use crate::state::room::RoomSenders;
-use cards_core::{room::RoomId, PlayerId};
+use cards_core::{PlayerId, room::RoomId};
 use dashmap::DashMap;
 use protocol::message::ServerMessage;
 use tokio::sync::mpsc;

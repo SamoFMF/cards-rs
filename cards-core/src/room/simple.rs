@@ -8,6 +8,7 @@ pub struct SimpleRoom<G: Game> {
     pub id: RoomId,
     pub game: G,
     pub players: Vec<PlayerId>,
+    pub owner: PlayerId,
     pub status: RoomStatus,
 }
 
@@ -19,7 +20,8 @@ impl<G: Game> Room for SimpleRoom<G> {
             id: RoomId(Uuid::new_v4()),
             game: G::new(),
             players: vec![owner],
-            status: RoomStatus::Waiting,
+            owner,
+            status: RoomStatus::Pending,
         }
     }
 
@@ -36,11 +38,11 @@ impl<G: Game> Room for SimpleRoom<G> {
     }
 
     fn owner(&self) -> PlayerId {
-        self.players[0]
+        self.owner
     }
 
-    fn num_players(&self) -> usize {
-        self.players.len()
+    fn players(&self) -> &[PlayerId] {
+        &self.players
     }
 
     fn status(&self) -> RoomStatus {
@@ -57,7 +59,9 @@ impl<G: Game> Room for SimpleRoom<G> {
     }
 
     fn leave(&mut self, player: PlayerId) -> bool {
-        if let Some(idx) = self.players.iter().position(|p| p == &player) {
+        if self.status == RoomStatus::Pending
+            && let Some(idx) = self.players.iter().position(|p| p == &player)
+        {
             self.players.swap_remove(idx);
             true
         } else {
@@ -65,8 +69,22 @@ impl<G: Game> Room for SimpleRoom<G> {
         }
     }
 
-    fn update_status(&mut self, status: RoomStatus) {
-        self.status = status;
+    fn start_game(&mut self, player: PlayerId) -> bool {
+        if self.status != RoomStatus::Pending {
+            return false;
+        }
+
+        if self.players.len() != self.game.metadata().capacity {
+            return false;
+        }
+
+        if player != self.owner() {
+            return false;
+        }
+
+        // todo: start game
+        self.status = RoomStatus::Active;
+        true
     }
 
     fn game(&self) -> &Self::Game {

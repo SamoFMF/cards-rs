@@ -9,9 +9,9 @@ use uuid::Uuid;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct RoomId(pub Uuid);
 
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum RoomStatus {
-    Waiting,
+    Pending,
     Active,
     Finished,
 }
@@ -20,7 +20,7 @@ pub enum RoomStatus {
 pub struct RoomSummary {
     pub id: RoomId,
     pub owner: PlayerId,
-    pub num_players: usize,
+    pub players: Vec<PlayerId>,
     pub capacity: usize,
     pub status: RoomStatus,
 }
@@ -32,11 +32,11 @@ pub trait Room: Send + Sync + 'static {
     fn close(&mut self, player_id: Option<PlayerId>) -> bool;
     fn id(&self) -> RoomId;
     fn owner(&self) -> PlayerId;
-    fn num_players(&self) -> usize;
+    fn players(&self) -> &[PlayerId];
     fn status(&self) -> RoomStatus;
     fn join(&mut self, player: PlayerId) -> bool;
     fn leave(&mut self, player: PlayerId) -> bool;
-    fn update_status(&mut self, status: RoomStatus);
+    fn start_game(&mut self, player: PlayerId) -> bool;
     fn game(&self) -> &Self::Game;
     fn game_mut(&mut self) -> &mut Self::Game;
 }
@@ -46,7 +46,7 @@ impl<R: Room> From<&R> for RoomSummary {
         Self {
             id: room.id(),
             owner: room.owner(),
-            num_players: room.num_players(),
+            players: room.players().to_vec(),
             capacity: room.game().metadata().capacity,
             status: room.status(),
         }

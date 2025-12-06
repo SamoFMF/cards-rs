@@ -60,7 +60,7 @@ impl<R: Room> RoomActor<R> {
                 debug!(?player_id, ?room_id, "Trying to join room");
                 if self.room.join(player_id) {
                     debug!(?player_id, ?room_id, "Player joined the room");
-                    self.send_lobby_event(LobbyEvent::JoinRoom(player_id, room_id))
+                    self.send_lobby_event(LobbyEvent::UpdateRoom((&self.room).into()))
                         .await;
                 }
             }
@@ -68,18 +68,20 @@ impl<R: Room> RoomActor<R> {
                 debug!(?player_id, ?room_id, "Trying to leave room");
                 if self.room.leave(player_id) {
                     debug!(?player_id, ?room_id, "Player left the room");
-                    self.send_lobby_event(LobbyEvent::LeaveRoom(player_id, room_id))
+                    self.send_lobby_event(LobbyEvent::UpdateRoom((&self.room).into()))
                         .await;
                     if self.room.close(None) {
                         debug!(?player_id, ?room_id, "Closing the room");
                         self.send_lobby_event(LobbyEvent::CloseRoom(room_id)).await;
-                        return;
                     }
                 }
             }
-            RoomEvent::UpdateStatus(status) => {
-                debug!(?room_id, "Update room status.");
-                self.room.update_status(status);
+            RoomEvent::StartGame(player_id) => {
+                if self.room.start_game(player_id) {
+                    debug!(?player_id, ?room_id, "Game started");
+                    self.send_lobby_event(LobbyEvent::UpdateRoom((&self.room).into()))
+                        .await;
+                }
             }
         };
     }
