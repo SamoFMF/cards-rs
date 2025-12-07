@@ -1,14 +1,15 @@
-use crate::api::{player, room, websocket};
+use crate::api::{game, player, room, websocket};
 use crate::state::AppState;
 use axum::routing::{any, get};
 use axum::Router;
 use cards_core::room::Room;
 use std::sync::Arc;
 use tower_http::trace::{DefaultOnRequest, DefaultOnResponse, TraceLayer};
+use cards_core::game::Game;
 
-pub fn server_routes<R: Room>(state: Arc<AppState>) -> Router {
+pub fn server_routes<R: Room, G: Game>(state: Arc<AppState<G>>) -> Router {
     Router::new()
-        .nest("/ws", websocket_routes::<R>(Arc::clone(&state)))
+        .nest("/ws", websocket_routes::<R, G>(Arc::clone(&state)))
         .nest("/api/v1", rest_routes(state))
         .layer(
             TraceLayer::new_for_http()
@@ -17,15 +18,17 @@ pub fn server_routes<R: Room>(state: Arc<AppState>) -> Router {
         )
 }
 
-fn websocket_routes<R: Room>(state: Arc<AppState>) -> Router {
+fn websocket_routes<R: Room, G: Game>(state: Arc<AppState<G>>) -> Router {
     Router::new()
-        .route("/", any(websocket::handler::<R>))
+        .route("/", any(websocket::handler::<R, G>))
         .with_state(state)
 }
 
-fn rest_routes(state: Arc<AppState>) -> Router {
+fn rest_routes<G: Game>(state: Arc<AppState<G>>) -> Router {
     Router::new()
-        .route("/room", get(room::list_rooms))
+        .route("/room", get(room::get_rooms))
+        .route("/room/{id}/game", get(game::get_snapshot))
+        .route("/room/{id}/game/metadata", get(game::get_metadata))
         .route("/player", get(player::get_players))
         .route("/player/{id}", get(player::get_player))
         .with_state(state)

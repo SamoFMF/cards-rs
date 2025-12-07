@@ -1,4 +1,3 @@
-pub mod command;
 pub mod simple;
 
 use crate::PlayerId;

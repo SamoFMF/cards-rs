@@ -47,7 +47,7 @@ async fn main() {
         PlayerRegistryActor::new(Arc::clone(&state), player_command_rx, player_event_rx);
     tokio::spawn(player_registry.run());
 
-    let app = routes::server_routes::<Room>(state);
+    let app = routes::server_routes::<Room, PrintGame>(state);
     let listener = TcpListener::bind("[::]:8080").await.unwrap();
     info!("Listening on {}", listener.local_addr().unwrap());
 

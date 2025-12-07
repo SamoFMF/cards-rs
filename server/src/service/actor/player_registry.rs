@@ -7,17 +7,18 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::mpsc;
 use tracing::info;
+use cards_core::game::Game;
 
-pub struct PlayerRegistryActor {
+pub struct PlayerRegistryActor<G: Game> {
     pub players: HashMap<PlayerId, PlayerSummary>,
-    pub state: Arc<AppState>,
+    pub state: Arc<AppState<G>>,
     pub command_rx: mpsc::Receiver<PlayerRegistryCommand>,
     pub event_rx: mpsc::Receiver<PlayerRegistryEvent>,
 }
 
-impl PlayerRegistryActor {
+impl<G: Game> PlayerRegistryActor<G> {
     pub fn new(
-        state: Arc<AppState>,
+        state: Arc<AppState<G>>,
         command_rx: mpsc::Receiver<PlayerRegistryCommand>,
         event_rx: mpsc::Receiver<PlayerRegistryEvent>,
     ) -> Self {

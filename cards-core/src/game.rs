@@ -1,24 +1,26 @@
 pub mod print;
 
 use crate::PlayerId;
+use serde::{Deserialize, Serialize};
 use std::error::Error;
+use std::fmt::Debug;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub struct GameMetadata {
     pub name: &'static str,
     pub capacity: usize,
 }
 
 pub trait Game: Send + Sync + 'static {
-    type Move;
+    type Move: Clone + Debug + Serialize + for<'de> Deserialize<'de> + Send + 'static;
     type Result;
-    type State;
+    type State: Clone + Debug + Serialize + Send + 'static;
     type Error: Error;
 
     fn metadata(&self) -> GameMetadata;
     fn new() -> Self;
     fn apply_move(&mut self, player: PlayerId, mv: Self::Move)
-    -> Result<Self::Result, Self::Error>;
-    fn get_state(&self) -> Self::State;
+    -> Result<Self::Result, Self::Error>; // todo: this currently works even if the game has not yet started
+    fn get_state(&self) -> Self::State; // todo: make this optional? And return None if game has not yet started? Or maybe apply this logic at the RoomActor level?
     fn is_over(&self) -> bool;
 }

@@ -1,13 +1,16 @@
 use crate::model::lobby::command::{LobbyAction, LobbyCommand};
 use crate::model::player_registry::event::PlayerRegistryEvent;
+use crate::model::room::command::{GameCommand, RoomCommand};
 use crate::state::AppState;
 use axum::body::Bytes;
 use axum::extract::ws::{Message, WebSocket};
+use cards_core::game::Game;
 use cards_core::player::summary::PlayerSummary;
 use cards_core::PlayerId;
 use futures_util::stream::{SplitSink, SplitStream, StreamExt};
 use futures_util::SinkExt;
 use protocol::message::ClientMessage;
+use protocol::request::game::{GameRequest, GameRoomRequest};
 use protocol::request::lobby::LobbyRequest;
 use protocol::request::room::RoomRequest;
 use protocol::utils::{deserialize, serialize};
@@ -18,10 +21,10 @@ use tokio::sync::mpsc;
 use tracing::{error, info};
 use uuid::Uuid;
 
-pub struct PlayerActor {
+pub struct PlayerActor<G: Game> {
     socket: Socket,
     who: SocketAddr,
-    state: Arc<AppState>,
+    state: Arc<AppState<G>>,
 }
 
 struct Socket {
@@ -29,8 +32,8 @@ struct Socket {
     receiver: SplitStream<WebSocket>,
 }
 
-impl PlayerActor {
-    pub fn new(socket: WebSocket, who: SocketAddr, state: Arc<AppState>) -> Self {
+impl<G: Game> PlayerActor<G> {
+    pub fn new(socket: WebSocket, who: SocketAddr, state: Arc<AppState<G>>) -> Self {
         let (sender, receiver) = socket.split();
         let socket = Socket { sender, receiver };
 
@@ -98,8 +101,8 @@ impl PlayerActor {
         info!(?msg, "Received msg");
 
         let msg = match msg {
-            Message::Binary(bytes) => deserialize::<ClientMessage<()>>(&bytes).unwrap(), // todo: unwrap
-            Message::Text(text) => deserialize::<ClientMessage<()>>(text.as_bytes()).unwrap(), // todo: unwrap
+            Message::Binary(bytes) => deserialize::<ClientMessage<G::Move>>(&bytes).unwrap(), // todo: unwrap
+            Message::Text(text) => deserialize::<ClientMessage<G::Move>>(text.as_bytes()).unwrap(), // todo: unwrap
             Message::Close(_) => {
                 info!(?player_id, "Received close message");
                 return Ok(ControlFlow::Break(()));
@@ -132,7 +135,19 @@ impl PlayerActor {
                 let command = LobbyCommand { player_id, action };
                 self.state.lobby.command_tx.send(command).await.unwrap(); // todo
             }
-            ClientMessage::Game(_) => todo!(),
+            ClientMessage::Game(request) => {
+                let GameRequest { room_id, request } = request;
+                if let Some(room) = self.state.rooms.get(&room_id) {
+                    match request {
+                        GameRoomRequest::Play(mv) => {
+                            room.command_tx
+                                .send(RoomCommand::Game(GameCommand::Play(player_id, mv)))
+                                .await
+                                .unwrap();
+                        }
+                    }
+                }
+            }
         }
 
         Ok(ControlFlow::Continue(()))

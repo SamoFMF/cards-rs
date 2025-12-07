@@ -1,23 +1,25 @@
 use crate::model::lobby::event::LobbyEvent;
+use crate::model::room::command::{GameCommand, RoomCommand};
 use crate::model::room::event::RoomEvent;
 use crate::state::AppState;
-use cards_core::room::{Room, command::RoomCommand};
+use cards_core::game::Game;
+use cards_core::room::Room;
 use std::sync::Arc;
 use tokio::sync::mpsc;
 use tracing::{debug, info};
 
-pub struct RoomActor<R> {
+pub struct RoomActor<R, G: Game> {
     pub room: R,
-    pub state: Arc<AppState>,
-    pub command_rx: mpsc::Receiver<RoomCommand>,
+    pub state: Arc<AppState<G>>,
+    pub command_rx: mpsc::Receiver<RoomCommand<G::State, G::Move>>,
     pub event_rx: mpsc::Receiver<RoomEvent>,
 }
 
-impl<R: Room> RoomActor<R> {
+impl<R: Room> RoomActor<R, R::Game> {
     pub fn new(
         room: R,
-        state: Arc<AppState>,
-        command_rx: mpsc::Receiver<RoomCommand>,
+        state: Arc<AppState<R::Game>>,
+        command_rx: mpsc::Receiver<RoomCommand<<R::Game as Game>::State, <R::Game as Game>::Move>>,
         event_rx: mpsc::Receiver<RoomEvent>,
     ) -> Self {
         Self {
@@ -43,8 +45,28 @@ impl<R: Room> RoomActor<R> {
         info!(?room_id, "Room actor stopped");
     }
 
-    async fn handle_command(&mut self, _command: RoomCommand) {
-        todo!()
+    async fn handle_command(&mut self, command: RoomCommand<<R::Game as Game>::State, <R::Game as Game>::Move>) {
+        let room_id = self.room.id();
+        match command {
+            RoomCommand::Game(command) => match command {
+                GameCommand::Metadata(tx) => {
+                    debug!(
+                        ?room_id,
+                        metadata = ?self.room.game().metadata(),
+                        "Received request for metadata"
+                    );
+                    tx.send(self.room.game().metadata().clone()).unwrap();
+                }
+                GameCommand::Snapshot(tx) => {
+                    debug!(?room_id, "Received request for snapshot");
+                    tx.send(self.room.game().get_state().clone()).unwrap();
+                }
+                GameCommand::Play(player_id, mv) => {
+                    debug!(?player_id, ?room_id, ?mv, "Played move");
+                    self.room.game_mut().apply_move(player_id, mv).unwrap();
+                }
+            },
+        }
     }
 
     async fn handle_event(&mut self, event: RoomEvent) {

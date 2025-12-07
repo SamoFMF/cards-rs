@@ -4,8 +4,9 @@ use cards_core::player::summary::PlayerSummary;
 use cards_core::PlayerId;
 use std::sync::Arc;
 use tokio::sync::oneshot;
+use cards_core::game::Game;
 
-pub async fn get_player(player_id: PlayerId, state: Arc<AppState>) -> Option<PlayerSummary> {
+pub async fn get_player<G: Game>(player_id: PlayerId, state: Arc<AppState<G>>) -> Option<PlayerSummary> {
     let (tx, rx) = oneshot::channel();
     state
         .player_registry
@@ -17,7 +18,7 @@ pub async fn get_player(player_id: PlayerId, state: Arc<AppState>) -> Option<Pla
     rx.await.unwrap()
 }
 
-pub async fn get_players(state: Arc<AppState>) -> Vec<PlayerSummary> {
+pub async fn get_players<G: Game>(state: Arc<AppState<G>>) -> Vec<PlayerSummary> {
     let (tx, rx) = oneshot::channel();
     state
         .player_registry

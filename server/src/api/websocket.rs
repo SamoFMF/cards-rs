@@ -6,12 +6,13 @@ use cards_core::room::Room;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use tracing::info;
+use cards_core::game::Game;
 
 #[tracing::instrument(skip(state))]
-pub async fn handler<R: Room>(
+pub async fn handler<R: Room, G: Game>(
     ws: WebSocketUpgrade,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
-    State(state): State<Arc<AppState>>,
+    State(state): State<Arc<AppState<G>>>,
 ) -> impl IntoResponse {
     info!("{addr} connected");
     ws.on_upgrade(move |socket| {

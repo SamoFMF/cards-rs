@@ -2,13 +2,14 @@ use crate::model::lobby::command::{LobbyAction, LobbyCommand};
 use crate::model::lobby::event::LobbyEvent;
 use crate::model::room::event::RoomEvent;
 use crate::service::actor::room::RoomActor;
-use crate::state::AppState;
 use crate::state::room::RoomSenders;
+use crate::state::AppState;
+use cards_core::game::Game;
 use cards_core::room::RoomSummary;
 use cards_core::{
-    PlayerId,
     lobby::Lobby,
     room::{Room, RoomId},
+    PlayerId,
 };
 use protocol::message::ServerMessage;
 use protocol::response::lobby::LobbyResponse;
@@ -16,17 +17,17 @@ use std::sync::Arc;
 use tokio::sync::mpsc;
 use tracing::info;
 
-pub struct LobbyActor<L: Lobby> {
+pub struct LobbyActor<L, G: Game> {
     pub lobby: L,
-    pub state: Arc<AppState>,
+    pub state: Arc<AppState<G>>,
     pub command_rx: mpsc::Receiver<LobbyCommand>,
     pub event_rx: mpsc::Receiver<LobbyEvent>,
 }
 
-impl<L: Lobby> LobbyActor<L> {
+impl<L: Lobby, G: Game> LobbyActor<L, G> {
     pub fn new(
         lobby: L,
-        state: Arc<AppState>,
+        state: Arc<AppState<G>>,
         command_rx: mpsc::Receiver<LobbyCommand>,
         event_rx: mpsc::Receiver<LobbyEvent>,
     ) -> Self {
@@ -38,7 +39,10 @@ impl<L: Lobby> LobbyActor<L> {
         }
     }
 
-    pub async fn run<R: Room>(mut self) {
+    pub async fn run<R>(mut self)
+    where
+        R: Room<Game = G>,
+    {
         info!("Lobby actor started");
 
         loop {
@@ -52,7 +56,10 @@ impl<L: Lobby> LobbyActor<L> {
         info!("Lobby actor stopped");
     }
 
-    async fn handle_command<R: Room>(&mut self, command: LobbyCommand) {
+    async fn handle_command<R>(&mut self, command: LobbyCommand)
+    where
+        R: Room<Game = G>,
+    {
         let player_id = command.player_id;
         match command.action {
             LobbyAction::Join => {
@@ -109,7 +116,10 @@ impl<L: Lobby> LobbyActor<L> {
         }
     }
 
-    async fn create_room<R: Room>(&mut self, owner_id: PlayerId) {
+    async fn create_room<R>(&mut self, owner_id: PlayerId)
+    where
+        R: Room<Game = G>,
+    {
         let room = R::open(owner_id);
         let room_id = room.id();
         let room_summary: RoomSummary = (&room).into();

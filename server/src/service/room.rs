@@ -5,8 +5,9 @@ use cards_core::room::RoomSummary;
 use std::sync::Arc;
 use tokio::sync::oneshot;
 use uuid::Uuid;
+use cards_core::game::Game;
 
-pub async fn list_rooms(state: Arc<AppState>) -> Vec<RoomSummary> {
+pub async fn get_rooms<G: Game>(state: Arc<AppState<G>>) -> Vec<RoomSummary> {
     let (tx, rx) = oneshot::channel();
 
     let command = LobbyCommand {
