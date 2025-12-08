@@ -1,10 +1,12 @@
 use crate::server::state::AppState;
 use crate::{game, player, room};
 use axum::Router;
+use axum::http::HeaderValue;
 use axum::routing::{any, get};
 use cards_core::game::Game;
 use cards_core::room::Room;
 use std::sync::Arc;
+use tower_http::cors;
 use tower_http::trace::{DefaultOnRequest, DefaultOnResponse, TraceLayer};
 
 pub fn server_routes<R: Room, G: Game>(state: Arc<AppState<G>>) -> Router {
@@ -16,6 +18,7 @@ pub fn server_routes<R: Room, G: Game>(state: Arc<AppState<G>>) -> Router {
                 .on_request(DefaultOnRequest::new().level(tracing::Level::INFO))
                 .on_response(DefaultOnResponse::new().level(tracing::Level::INFO)),
         )
+        .layer(cors_layer())
 }
 
 fn websocket_routes<R: Room, G: Game>(state: Arc<AppState<G>>) -> Router {
@@ -32,4 +35,12 @@ fn rest_routes<G: Game>(state: Arc<AppState<G>>) -> Router {
         .route("/player", get(player::api::get_players))
         .route("/player/{id}", get(player::api::get_player))
         .with_state(state)
+}
+
+// todo: configurable
+fn cors_layer() -> cors::CorsLayer {
+    cors::CorsLayer::new()
+        .allow_origin("http://localhost:3000".parse::<HeaderValue>().unwrap())
+        .allow_methods(cors::Any)
+        .allow_headers(cors::Any)
 }
