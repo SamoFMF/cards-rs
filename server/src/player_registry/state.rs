@@ -1,5 +1,5 @@
-use crate::model::player_registry::command::PlayerRegistryCommand;
-use crate::model::player_registry::event::PlayerRegistryEvent;
+use crate::player_registry::model::command::PlayerRegistryCommand;
+use crate::player_registry::model::event::PlayerRegistryEvent;
 use tokio::sync::mpsc;
 
 pub struct PlayerRegistryState {

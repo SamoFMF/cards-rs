@@ -1,6 +1,6 @@
-use tokio::sync::oneshot;
-use cards_core::game::GameMetadata;
 use cards_core::PlayerId;
+use cards_core::game::GameMetadata;
+use tokio::sync::oneshot;
 
 pub enum RoomCommand<S, M> {
     Game(GameCommand<S, M>),

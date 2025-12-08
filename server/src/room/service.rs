@@ -1,11 +1,11 @@
-use crate::model::lobby::command::{LobbyAction, LobbyCommand};
-use crate::state::AppState;
+use crate::lobby::model::command::{LobbyAction, LobbyCommand};
+use crate::server::state::AppState;
 use cards_core::PlayerId;
+use cards_core::game::Game;
 use cards_core::room::RoomSummary;
 use std::sync::Arc;
 use tokio::sync::oneshot;
 use uuid::Uuid;
-use cards_core::game::Game;
 
 pub async fn get_rooms<G: Game>(state: Arc<AppState<G>>) -> Vec<RoomSummary> {
     let (tx, rx) = oneshot::channel();

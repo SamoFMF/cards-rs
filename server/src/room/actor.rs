@@ -1,7 +1,7 @@
-use crate::model::lobby::event::LobbyEvent;
-use crate::model::room::command::{GameCommand, RoomCommand};
-use crate::model::room::event::RoomEvent;
-use crate::state::AppState;
+use crate::lobby::model::event::LobbyEvent;
+use crate::room::model::command::{GameCommand, RoomCommand};
+use crate::room::model::event::RoomEvent;
+use crate::server::state::AppState;
 use cards_core::game::Game;
 use cards_core::room::Room;
 use std::sync::Arc;
@@ -45,7 +45,10 @@ impl<R: Room> RoomActor<R, R::Game> {
         info!(?room_id, "Room actor stopped");
     }
 
-    async fn handle_command(&mut self, command: RoomCommand<<R::Game as Game>::State, <R::Game as Game>::Move>) {
+    async fn handle_command(
+        &mut self,
+        command: RoomCommand<<R::Game as Game>::State, <R::Game as Game>::Move>,
+    ) {
         let room_id = self.room.id();
         match command {
             RoomCommand::Game(command) => match command {

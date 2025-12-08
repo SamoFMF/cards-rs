@@ -1,5 +1,5 @@
-use crate::model::lobby::command::LobbyCommand;
-use crate::model::lobby::event::LobbyEvent;
+use crate::lobby::model::command::LobbyCommand;
+use crate::lobby::model::event::LobbyEvent;
 use tokio::sync::mpsc;
 
 pub struct LobbyState {

@@ -1,15 +1,15 @@
-use crate::model::lobby::command::{LobbyAction, LobbyCommand};
-use crate::model::lobby::event::LobbyEvent;
-use crate::model::room::event::RoomEvent;
-use crate::service::actor::room::RoomActor;
-use crate::state::room::RoomSenders;
-use crate::state::AppState;
+use crate::lobby::model::command::{LobbyAction, LobbyCommand};
+use crate::lobby::model::event::LobbyEvent;
+use crate::room::actor::RoomActor;
+use crate::room::model::event::RoomEvent;
+use crate::room::state::RoomSenders;
+use crate::server::state::AppState;
 use cards_core::game::Game;
 use cards_core::room::RoomSummary;
 use cards_core::{
+    PlayerId,
     lobby::Lobby,
     room::{Room, RoomId},
-    PlayerId,
 };
 use protocol::message::ServerMessage;
 use protocol::response::lobby::LobbyResponse;

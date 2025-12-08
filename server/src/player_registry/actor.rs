@@ -1,13 +1,13 @@
-use crate::model::player_registry::command::PlayerRegistryCommand;
-use crate::model::player_registry::event::PlayerRegistryEvent;
-use crate::state::AppState;
-use cards_core::player::summary::PlayerSummary;
+use crate::player_registry::model::command::PlayerRegistryCommand;
+use crate::player_registry::model::event::PlayerRegistryEvent;
+use crate::server::state::AppState;
 use cards_core::PlayerId;
+use cards_core::game::Game;
+use cards_core::player::summary::PlayerSummary;
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::mpsc;
 use tracing::info;
-use cards_core::game::Game;
 
 pub struct PlayerRegistryActor<G: Game> {
     pub players: HashMap<PlayerId, PlayerSummary>,
@@ -60,10 +60,6 @@ impl<G: Game> PlayerRegistryActor<G> {
     async fn handle_event(&mut self, event: PlayerRegistryEvent) {
         match event {
             PlayerRegistryEvent::Register(player) => {
-                // todo: send to players (directly or indirectly)
-                self.players.insert(player.id, player);
-            }
-            PlayerRegistryEvent::Update(player) => {
                 // todo: send to players (directly or indirectly)
                 self.players.insert(player.id, player);
             }

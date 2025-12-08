@@ -1,9 +1,9 @@
-use crate::service::actor::lobby::LobbyActor;
-use crate::service::actor::player_registry::PlayerRegistryActor;
-use crate::state::lobby::LobbyState;
-use crate::state::player_registry::PlayerRegistryState;
-use crate::state::AppState;
+use self::server::state::AppState;
 use cards_core::{game::print::PrintGame, lobby::simple::SimpleLobby, room::simple::SimpleRoom};
+use lobby::actor::LobbyActor;
+use lobby::state::LobbyState;
+use player_registry::actor::PlayerRegistryActor;
+use player_registry::state::PlayerRegistryState;
 use server::routes;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -11,11 +11,12 @@ use tokio::net::TcpListener;
 use tokio::sync::mpsc;
 use tracing::info;
 
-mod api;
-mod model;
+mod game;
+mod lobby;
+mod player;
+mod player_registry;
+mod room;
 mod server;
-mod service;
-mod state;
 
 type Room = SimpleRoom<PrintGame>;
 

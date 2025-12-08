@@ -1,15 +1,11 @@
-pub mod lobby;
-pub mod player_registry;
-pub mod room;
-
-use crate::state::lobby::LobbyState;
-use crate::state::player_registry::PlayerRegistryState;
-use crate::state::room::RoomSenders;
-use cards_core::{room::RoomId, PlayerId};
+use crate::lobby::state::LobbyState;
+use crate::player_registry::state::PlayerRegistryState;
+use crate::room::state::RoomSenders;
+use cards_core::game::Game;
+use cards_core::{PlayerId, room::RoomId};
 use dashmap::DashMap;
 use protocol::message::ServerMessage;
 use tokio::sync::mpsc;
-use cards_core::game::Game;
 
 pub struct AppState<G: Game> {
     pub connections: DashMap<PlayerId, mpsc::UnboundedSender<ServerMessage<G::Move>>>,
