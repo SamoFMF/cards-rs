@@ -47,7 +47,7 @@ impl<G: Game> PlayerActor<G> {
         // todo: move both channel/ws-related lines out of `run`
         let (tx, mut rx) = mpsc::unbounded_channel();
 
-        self.state.connections.insert(player_id, tx);
+        self.state.connection_manager.connect(player_id, tx);
 
         self.state
             .player_registry
@@ -87,7 +87,7 @@ impl<G: Game> PlayerActor<G> {
             .await
             .unwrap();
 
-        self.state.connections.remove(&player_id);
+        self.state.connection_manager.disconnect(&player_id);
 
         info!(?player_id, ?self.who, "Player actor stopped");
     }

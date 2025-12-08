@@ -17,6 +17,8 @@ use std::sync::Arc;
 use tokio::sync::mpsc;
 use tracing::info;
 
+const LOBBY_TOPIC: &str = "lobby";
+
 pub struct LobbyActor<L, G: Game> {
     pub lobby: L,
     pub state: Arc<AppState<G>>,
@@ -45,6 +47,10 @@ impl<L: Lobby, G: Game> LobbyActor<L, G> {
     {
         info!("Lobby actor started");
 
+        self.state
+            .connection_manager
+            .add_topic(LOBBY_TOPIC.to_string());
+
         loop {
             tokio::select! {
                 Some(command) = self.command_rx.recv() => self.handle_command::<R>(command).await,
@@ -52,6 +58,8 @@ impl<L: Lobby, G: Game> LobbyActor<L, G> {
                 else => break,
             }
         }
+
+        self.state.connection_manager.remove_topic(LOBBY_TOPIC);
 
         info!("Lobby actor stopped");
     }
@@ -64,9 +72,15 @@ impl<L: Lobby, G: Game> LobbyActor<L, G> {
         match command.action {
             LobbyAction::Join => {
                 self.lobby.insert_player(player_id);
+                self.state
+                    .connection_manager
+                    .subscribe(LOBBY_TOPIC, player_id);
             }
             LobbyAction::Leave => {
                 self.lobby.remove_player(&player_id);
+                self.state
+                    .connection_manager
+                    .unsubscribe(LOBBY_TOPIC, &player_id);
                 for room in self.lobby.list_rooms() {
                     self.send_room_event(room.id, RoomEvent::Leave(player_id))
                         .await;
@@ -149,10 +163,8 @@ impl<L: Lobby, G: Game> LobbyActor<L, G> {
 
     fn send_to_players(&self, msg: LobbyResponse) {
         let msg = ServerMessage::Lobby(msg);
-        for player_id in self.lobby.get_players() {
-            if let Some(tx) = self.state.connections.get(player_id) {
-                tx.send(msg.clone()).unwrap();
-            }
-        }
+        self.state
+            .connection_manager
+            .send_to_topic(LOBBY_TOPIC, msg);
     }
 }

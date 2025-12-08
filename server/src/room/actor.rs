@@ -4,15 +4,20 @@ use crate::room::model::event::RoomEvent;
 use crate::server::state::AppState;
 use cards_core::game::Game;
 use cards_core::room::Room;
+use protocol::message::ServerMessage;
+use protocol::response::game::GameResponse;
 use std::sync::Arc;
 use tokio::sync::mpsc;
 use tracing::{debug, info};
+
+const ROOM_TOPIC: &str = "room";
 
 pub struct RoomActor<R, G: Game> {
     pub room: R,
     pub state: Arc<AppState<G>>,
     pub command_rx: mpsc::Receiver<RoomCommand<G::State, G::Move>>,
     pub event_rx: mpsc::Receiver<RoomEvent>,
+    pub topic: String,
 }
 
 impl<R: Room> RoomActor<R, R::Game> {
@@ -22,17 +27,25 @@ impl<R: Room> RoomActor<R, R::Game> {
         command_rx: mpsc::Receiver<RoomCommand<<R::Game as Game>::State, <R::Game as Game>::Move>>,
         event_rx: mpsc::Receiver<RoomEvent>,
     ) -> Self {
+        let topic = format!("{ROOM_TOPIC}:{}", room.id().0);
         Self {
             room,
             state,
             command_rx,
             event_rx,
+            topic,
         }
     }
 
     pub async fn run(mut self) {
         let room_id = self.room.id();
         info!(?room_id, "Room actor started");
+
+        self.state.connection_manager.add_topic(self.topic.clone());
+
+        self.state
+            .connection_manager
+            .subscribe(&self.topic, self.room.owner());
 
         loop {
             tokio::select! {
@@ -41,6 +54,8 @@ impl<R: Room> RoomActor<R, R::Game> {
                 else => break,
             }
         }
+
+        self.state.connection_manager.remove_topic(&self.topic);
 
         info!(?room_id, "Room actor stopped");
     }
@@ -66,7 +81,12 @@ impl<R: Room> RoomActor<R, R::Game> {
                 }
                 GameCommand::Play(player_id, mv) => {
                     debug!(?player_id, ?room_id, ?mv, "Played move");
-                    self.room.game_mut().apply_move(player_id, mv).unwrap();
+                    if let Ok(res) = self.room.game_mut().apply_move(player_id, mv) {
+                        self.state.connection_manager.send_to_topic(
+                            &self.topic,
+                            ServerMessage::Game(GameResponse::Played(player_id, res)),
+                        );
+                    }
                 }
             },
         }
@@ -85,6 +105,9 @@ impl<R: Room> RoomActor<R, R::Game> {
                 debug!(?player_id, ?room_id, "Trying to join room");
                 if self.room.join(player_id) {
                     debug!(?player_id, ?room_id, "Player joined the room");
+                    self.state
+                        .connection_manager
+                        .subscribe(&self.topic, player_id);
                     self.send_lobby_event(LobbyEvent::UpdateRoom((&self.room).into()))
                         .await;
                 }
@@ -93,6 +116,9 @@ impl<R: Room> RoomActor<R, R::Game> {
                 debug!(?player_id, ?room_id, "Trying to leave room");
                 if self.room.leave(player_id) {
                     debug!(?player_id, ?room_id, "Player left the room");
+                    self.state
+                        .connection_manager
+                        .unsubscribe(&self.topic, &player_id);
                     self.send_lobby_event(LobbyEvent::UpdateRoom((&self.room).into()))
                         .await;
                     if self.room.close(None) {

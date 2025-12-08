@@ -11,9 +11,10 @@ pub struct GameMetadata {
     pub capacity: usize,
 }
 
+// todo: after error handling, check these associated types again - perhaps Debug is redundant on some?
 pub trait Game: Send + Sync + 'static {
-    type Move: Clone + Debug + Serialize + for<'de> Deserialize<'de> + Send + 'static;
-    type Result;
+    type Move: Clone + Debug + for<'de> Deserialize<'de> + Send + 'static;
+    type Result: Clone + Serialize + Send + 'static;
     type State: Clone + Debug + Serialize + Send + 'static;
     type Error: Error;
 
