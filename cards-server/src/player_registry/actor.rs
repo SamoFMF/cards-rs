@@ -11,7 +11,7 @@ use tracing::info;
 
 pub struct PlayerRegistryActor<G: Game> {
     pub players: HashMap<PlayerId, PlayerSummary>,
-    pub state: Arc<AppState<G>>,
+    pub _state: Arc<AppState<G>>,
     pub command_rx: mpsc::Receiver<PlayerRegistryCommand>,
     pub event_rx: mpsc::Receiver<PlayerRegistryEvent>,
 }
@@ -24,7 +24,7 @@ impl<G: Game> PlayerRegistryActor<G> {
     ) -> Self {
         Self {
             players: HashMap::new(),
-            state,
+            _state: state,
             command_rx,
             event_rx,
         }

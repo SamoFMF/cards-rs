@@ -30,8 +30,11 @@ fn websocket_routes<R: Room, G: Game>(state: Arc<AppState<G>>) -> Router {
 fn rest_routes<G: Game>(state: Arc<AppState<G>>) -> Router {
     Router::new()
         .route("/room", get(room::api::get_rooms))
-        .route("/room/{id}/game", get(game::api::get_snapshot))
-        .route("/room/{id}/game/metadata", get(game::api::get_metadata))
+        .route("/room/{id}/cards-game", get(game::api::get_snapshot))
+        .route(
+            "/room/{id}/cards-game/metadata",
+            get(game::api::get_metadata),
+        )
         .route("/player", get(player::api::get_players))
         .route("/player/{id}", get(player::api::get_player))
         .with_state(state)

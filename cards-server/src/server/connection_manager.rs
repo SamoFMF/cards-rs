@@ -1,6 +1,6 @@
 use cards_core::PlayerId;
+use cards_protocol::message::ServerMessage;
 use dashmap::DashMap;
-use protocol::message::ServerMessage;
 use std::collections::HashSet;
 use tokio::sync::mpsc;
 

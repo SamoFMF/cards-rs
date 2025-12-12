@@ -82,7 +82,7 @@ impl<G: Game> Room for SimpleRoom<G> {
             return false;
         }
 
-        // todo: start game
+        // todo: start cards-game
         self.status = RoomStatus::Active;
         true
     }

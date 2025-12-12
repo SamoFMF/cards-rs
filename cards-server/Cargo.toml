@@ -1,14 +1,14 @@
 [package]
-name = "server"
+name = "cards-server"
 version = "0.1.0"
 edition = "2024"
 
 [dependencies]
 axum = { workspace = true, features = ["ws"] }
 cards-core = { workspace = true }
+cards-protocol = { workspace = true }
 dashmap = { workspace = true }
 futures-util = { workspace = true }
-protocol = { workspace = true }
 tokio = { workspace = true }
 tower-http = { workspace = true, features = ["cors", "trace"] }
 tracing = { workspace = true }

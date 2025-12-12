@@ -11,8 +11,8 @@ use cards_core::{
     lobby::Lobby,
     room::{Room, RoomId},
 };
-use protocol::message::ServerMessage;
-use protocol::response::lobby::LobbyResponse;
+use cards_protocol::message::ServerMessage;
+use cards_protocol::response::lobby::LobbyResponse;
 use std::sync::Arc;
 use tokio::sync::mpsc;
 use tracing::info;
