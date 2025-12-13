@@ -1,10 +1,10 @@
-use crate::card::common::CommonCard;
-use crate::deck::Deck;
-use crate::schnapsen::player::SchnapsenPlayer;
-use crate::state::common::{
+use crate::player::SchnapsenPlayer;
+use cards_game::card::common::CommonCard;
+use cards_game::deck::Deck;
+use cards_game::state::common::{
     ActiveMarriageState, CloseStockState, DeckState, TrickState, TrumpState,
 };
-use crate::state::game::GameState;
+use cards_game::state::game::GameState;
 
 pub struct SchnapsenClosedStock {
     pub player: usize,
@@ -154,8 +154,8 @@ impl<C: CommonCard> ActiveMarriageState for SchnapsenState<C> {
 
 #[cfg(test)]
 mod tests {
-    use crate::card::common::Suit;
-    use crate::schnapsen::card::{SchnapsenCard, SchnapsenValue};
+    use crate::card::{SchnapsenCard, SchnapsenValue};
+    use cards_game::card::common::Suit;
 
     use super::*;
 

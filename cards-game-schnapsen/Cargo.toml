@@ -1,0 +1,7 @@
+[package]
+name = "cards-game-schnapsen"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+cards-game = { workspace = true }

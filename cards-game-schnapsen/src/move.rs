@@ -1,5 +1,5 @@
-use crate::card::common::CommonCard;
-use crate::r#move::Move;
+use cards_game::card::common::CommonCard;
+use cards_game::r#move::Move;
 
 #[derive(Debug, PartialEq)]
 pub enum SchnapsenMove<C: CommonCard> {

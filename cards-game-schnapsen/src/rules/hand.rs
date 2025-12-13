@@ -1,18 +1,18 @@
-use crate::card::Card;
-use crate::card::common::{CommonCard, Suit};
-use crate::rules::GameRules;
-use crate::schnapsen::card::SchnapsenCard;
-use crate::schnapsen::r#move::SchnapsenMove;
-use crate::schnapsen::result::{HandPlayResult, TrickPlayResult};
-use crate::schnapsen::rules::SchnapsenError;
-use crate::schnapsen::rules::trick::SchnapsenTrickRules;
-use crate::schnapsen::state::SchnapsenClosedStock;
-use crate::state::common::{
+use crate::card::SchnapsenCard;
+use crate::r#move::SchnapsenMove;
+use crate::result::{HandPlayResult, TrickPlayResult};
+use crate::rules::SchnapsenError;
+use crate::rules::trick::SchnapsenTrickRules;
+use crate::state::SchnapsenClosedStock;
+use cards_game::card::Card;
+use cards_game::card::common::{CommonCard, Suit};
+use cards_game::rules::GameRules;
+use cards_game::state::common::{
     ActiveMarriageState, CapturedCardsState, CloseStockState, DeckState, DeclaredMarriageState,
     TrickState, TrumpState,
 };
-use crate::state::game::GameState;
-use crate::state::player::PlayerState;
+use cards_game::state::game::GameState;
+use cards_game::state::player::PlayerState;
 
 const WIN_CONDITION: u8 = 66;
 const DOUBLE_POINTS: u8 = 33;

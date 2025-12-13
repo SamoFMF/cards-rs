@@ -1,7 +1,7 @@
 use std::marker::PhantomData;
 
-use crate::card::Card;
-use crate::r#move::Move;
+use cards_game::card::Card;
+use cards_game::r#move::Move;
 
 pub mod hand;
 pub mod trick;

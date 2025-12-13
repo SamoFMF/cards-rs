@@ -1,6 +1,6 @@
-use crate::card::Card;
-use crate::card::common::{CommonCard, Suit};
-use crate::deck::Deck;
+use cards_game::card::Card;
+use cards_game::card::common::{CommonCard, Suit};
+use cards_game::deck::Deck;
 
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct SchnapsenCard {

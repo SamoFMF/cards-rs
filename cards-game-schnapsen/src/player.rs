@@ -1,7 +1,7 @@
-use crate::card::Card;
-use crate::card::common::Suit;
-use crate::state::common::{CapturedCardsState, DeclaredMarriageState};
-use crate::state::player::PlayerState;
+use cards_game::card::Card;
+use cards_game::card::common::Suit;
+use cards_game::state::common::{CapturedCardsState, DeclaredMarriageState};
+use cards_game::state::player::PlayerState;
 
 #[derive(Clone)]
 pub struct SchnapsenPlayer<C: Card> {
@@ -81,7 +81,7 @@ impl<C: Card> DeclaredMarriageState for SchnapsenPlayer<C> {
 
 #[cfg(test)]
 mod tests {
-    use crate::schnapsen::card::{SchnapsenCard, SchnapsenValue};
+    use cards_game_schnapsen::card::{SchnapsenCard, SchnapsenValue};
 
     use super::*;
 

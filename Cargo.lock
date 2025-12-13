@@ -112,6 +112,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "cards-game-schnapsen"
+version = "0.1.0"
+dependencies = [
+ "cards-game",
+]
+
+[[package]]
 name = "cards-protocol"
 version = "0.1.0"
 dependencies = [

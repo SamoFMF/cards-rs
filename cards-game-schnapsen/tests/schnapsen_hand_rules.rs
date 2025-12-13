@@ -1,7 +1,7 @@
-use game::rules::GameRules;
-use game::schnapsen::rules::hand::SchnapsenHandRules;
-use game::state::common::{DeckState, TrumpState};
-use game::state::game::GameState;
+use cards_game::rules::GameRules;
+use cards_game::state::common::{DeckState, TrumpState};
+use cards_game::state::game::GameState;
+use cards_game_schnapsen::rules::hand::SchnapsenHandRules;
 
 use crate::common::{GameStateOptions, setup_game_state};
 
@@ -30,9 +30,9 @@ fn test_start() {
 }
 
 mod get_player_score {
-    use game::card::common::Suit;
-    use game::schnapsen::card::{SchnapsenCard, SchnapsenValue};
-    use game::state::common::{CapturedCardsState, DeclaredMarriageState};
+    use cards_game::card::common::Suit;
+    use cards_game::state::common::{CapturedCardsState, DeclaredMarriageState};
+    use cards_game_schnapsen::card::{SchnapsenCard, SchnapsenValue};
 
     use crate::common::SetTrump;
 
@@ -119,13 +119,13 @@ mod get_player_score {
 }
 
 mod play_move {
-    use game::card::common::Suit;
-    use game::schnapsen::card::{SchnapsenCard, SchnapsenValue};
-    use game::schnapsen::r#move::SchnapsenMove;
-    use game::schnapsen::result::HandPlayResult;
-    use game::schnapsen::state::SchnapsenClosedStock;
-    use game::state::common::{CapturedCardsState, DeclaredMarriageState};
-    use game::state::player::PlayerState;
+    use cards_game::card::common::Suit;
+    use cards_game::state::common::{CapturedCardsState, DeclaredMarriageState};
+    use cards_game::state::player::PlayerState;
+    use cards_game_schnapsen::card::{SchnapsenCard, SchnapsenValue};
+    use cards_game_schnapsen::r#move::SchnapsenMove;
+    use cards_game_schnapsen::result::HandPlayResult;
+    use cards_game_schnapsen::state::SchnapsenClosedStock;
 
     use crate::common::{SetTrump, add_current_player_cards};
 

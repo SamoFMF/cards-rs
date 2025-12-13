@@ -1,16 +1,16 @@
 use std::io;
 use std::io::Write;
 
-use game::card::common::Suit;
-use game::rules::GameRules;
-use game::schnapsen::card::{SchnapsenCard, SchnapsenValue};
-use game::schnapsen::r#move::SchnapsenMove;
-use game::schnapsen::result::HandPlayResult;
-use game::schnapsen::rules::hand::SchnapsenHandRules;
-use game::schnapsen::state::SchnapsenState;
-use game::state::common::{DeckState, TrumpState};
-use game::state::game::GameState;
-use game::state::player::PlayerState;
+use cards_game::card::common::Suit;
+use cards_game::rules::GameRules;
+use cards_game::state::common::{DeckState, TrumpState};
+use cards_game::state::game::GameState;
+use cards_game::state::player::PlayerState;
+use cards_game_schnapsen::card::{SchnapsenCard, SchnapsenValue};
+use cards_game_schnapsen::r#move::SchnapsenMove;
+use cards_game_schnapsen::result::HandPlayResult;
+use cards_game_schnapsen::rules::hand::SchnapsenHandRules;
+use cards_game_schnapsen::state::SchnapsenState;
 
 fn parse_suit(suit: &str) -> Option<Suit> {
     match suit {

@@ -1,11 +1,11 @@
-use game::card::common::Suit;
-use game::rules::GameRules;
-use game::schnapsen::card::{SchnapsenCard, SchnapsenValue};
-use game::schnapsen::r#move::SchnapsenMove;
-use game::schnapsen::rules::trick::SchnapsenTrickRules;
-use game::state::common::{ActiveMarriageState, TrickState, TrumpState};
-use game::state::game::GameState;
-use game::state::player::PlayerState;
+use cards_game::card::common::Suit;
+use cards_game::rules::GameRules;
+use cards_game::state::common::{ActiveMarriageState, TrickState, TrumpState};
+use cards_game::state::game::GameState;
+use cards_game::state::player::PlayerState;
+use cards_game_schnapsen::card::{SchnapsenCard, SchnapsenValue};
+use cards_game_schnapsen::r#move::SchnapsenMove;
+use cards_game_schnapsen::rules::trick::SchnapsenTrickRules;
 
 use crate::common::{GameStateOptions, setup_game_state};
 
@@ -44,8 +44,8 @@ fn test_next_player() {
 }
 
 mod get_legal_moves {
-    use game::schnapsen::state::SchnapsenClosedStock;
-    use game::state::common::CloseStockState;
+    use cards_game::state::common::CloseStockState;
+    use cards_game_schnapsen::state::SchnapsenClosedStock;
 
     use crate::common::{SetTrump, add_current_player_cards};
 
@@ -413,7 +413,7 @@ mod get_legal_moves {
 }
 
 mod play_move {
-    use game::schnapsen::result::TrickPlayResult;
+    use cards_game_schnapsen::result::TrickPlayResult;
 
     use crate::common::{SetTrump, add_current_player_cards};
 
