@@ -1,10 +1,6 @@
-use std::marker::PhantomData;
-
 use cards_game::card::Card;
 use cards_game::r#move::Move;
-
-pub mod hand;
-pub mod trick;
+use std::marker::PhantomData;
 
 #[derive(Debug)]
 pub struct SchnapsenError<C: Card, M: Move<C>>(M, PhantomData<C>);

@@ -4,7 +4,7 @@ use cards_game::state::common::{
 };
 use cards_game::state::game::GameState;
 use cards_game::state::player::PlayerState;
-use cards_game_schnapsen::card::{SchnapsenCard, SchnapsenValue};
+use cards_game_schnapsen::common::card::{SchnapsenCard, SchnapsenValue};
 use cards_game_schnapsen::state::{SchnapsenClosedStock, SchnapsenState};
 
 pub enum SetTrump<C: CommonCard> {

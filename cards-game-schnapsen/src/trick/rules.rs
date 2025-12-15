@@ -1,14 +1,16 @@
-use crate::card::{SchnapsenCard, SchnapsenValue};
-use crate::r#move::SchnapsenMove;
-use crate::result::TrickPlayResult;
-use crate::rules::SchnapsenError;
+use crate::common::card::{SchnapsenCard, SchnapsenValue};
+use crate::common::error::SchnapsenError;
+use crate::common::event::GameEvent;
 use crate::state::SchnapsenClosedStock;
+use crate::trick::context::TrickContext;
+use crate::trick::event::TrickEvent;
+use crate::trick::r#move::TrickMove;
+use crate::trick::result::{TrickOutcome, TrickPlayResult, TrickStartResult};
 use cards_game::card::Card;
 use cards_game::card::common::{CommonCard, Suit};
 use cards_game::rules::GameRules;
 use cards_game::state::common::{
-    ActiveMarriageState, CapturedCardsState, CloseStockState, DeckState, DeclaredMarriageState,
-    TrickState, TrumpState,
+    ActiveMarriageState, CloseStockState, DeckState, TrickState, TrumpState,
 };
 use cards_game::state::game::GameState;
 use cards_game::state::player::PlayerState;
@@ -16,27 +18,19 @@ use cards_game::state::player::PlayerState;
 pub struct SchnapsenTrickRules;
 
 impl SchnapsenTrickRules {
-    fn end_trick<P, S>(state: &mut S) -> usize
+    fn end_trick<S>(state: &mut S) -> (usize, Vec<SchnapsenCard>)
     where
-        P: CapturedCardsState<Card = SchnapsenCard>,
-        S: GameState<Player = P>
-            + TrickState<Card = SchnapsenCard, Player = P>
-            + TrumpState<Card = SchnapsenCard, Player = P>,
+        S: GameState + TrickState<Card = SchnapsenCard> + TrumpState<Card = SchnapsenCard>,
     {
-        let trump_suit = *TrumpState::get_trump_suit(state);
-        let trick = TrickState::clear_trick(state);
+        let trump_suit = *state.get_trump_suit();
+        let trick = state.clear_trick();
         let mut winner = Self::get_trick_winner(&trick, trump_suit);
 
         // Shift winner based on current player (last to make a move) | (c + w + 1) % n
         winner += GameState::get_current_player_idx(state).unwrap() + 1;
         winner %= GameState::get_player_count(state);
 
-        CapturedCardsState::add_captured_cards(
-            &mut GameState::get_mut_players(state)[winner],
-            trick,
-        );
-
-        winner
+        (winner, trick)
     }
 
     fn get_trick_winner(trick: &[SchnapsenCard], trump_suit: Suit) -> usize {
@@ -69,9 +63,7 @@ enum ClosedStockRule {
 
 impl<P, S> GameRules<S> for SchnapsenTrickRules
 where
-    P: PlayerState<Card = SchnapsenCard>
-        + CapturedCardsState<Card = SchnapsenCard>
-        + DeclaredMarriageState<Suit = <SchnapsenCard as CommonCard>::Suit>,
+    P: PlayerState<Card = SchnapsenCard>,
     S: GameState<Player = P>
         + TrickState<Card = SchnapsenCard, Player = P>
         + TrumpState<Card = SchnapsenCard, Player = P>
@@ -80,14 +72,29 @@ where
         + CloseStockState<Card = SchnapsenCard, ClosedStockState = SchnapsenClosedStock>,
 {
     type Card = SchnapsenCard;
-    type Move = SchnapsenMove<SchnapsenCard>;
-    type PlayMoveResult = TrickPlayResult;
+    type Move = TrickMove<SchnapsenCard>;
+    type StartResult = TrickStartResult<SchnapsenCard>;
+    type PlayMoveResult = TrickPlayResult<SchnapsenCard>;
     type Error = SchnapsenError<SchnapsenCard, Self::Move>;
     type Score = <SchnapsenCard as Card>::Score;
+    type Context = TrickContext;
 
     #[allow(unused_variables)]
-    fn start(state: &mut S, dealer: usize) {
-        unimplemented!("Game cannot be started at this level.");
+    fn start(state: &mut S, ctx: Self::Context) -> Self::StartResult {
+        let Self::Context { leader } = ctx;
+
+        state.reset();
+        state.set_current_player_idx(Some(leader));
+
+        let events = vec![
+            TrickEvent::Started { leader }.into(),
+            GameEvent::PlayerToMove(leader),
+        ];
+
+        TrickStartResult {
+            outcome: (),
+            events,
+        }
     }
 
     #[allow(unused_variables)]
@@ -102,7 +109,7 @@ where
         }
 
         let player_hand = state.get_players()[player].get_hand();
-        if let Some(suit) = ActiveMarriageState::get_active_marriage(state) {
+        if let Some(suit) = state.get_active_marriage() {
             // Active marriage, must play either Q or K of matching suit
             return player_hand
                 .iter()
@@ -111,7 +118,7 @@ where
                     *card.get_rank() == SchnapsenValue::King
                         || *card.get_rank() == SchnapsenValue::Queen
                 })
-                .map(|card| SchnapsenMove::Card(*card))
+                .map(|card| TrickMove(*card))
                 .collect();
         }
 
@@ -156,36 +163,14 @@ where
                     ClosedStockRule::Trump => card.suit == *trump_suit,
                     ClosedStockRule::Any => true,
                 })
-                .map(|card| SchnapsenMove::Card(*card))
+                .map(|card| TrickMove(*card))
                 .collect();
 
             return moves;
         }
 
         // First to move
-        let mut moves = Vec::new();
-        for card in player_hand {
-            moves.push(SchnapsenMove::Card(*card));
-
-            if card.rank == SchnapsenValue::Queen
-                && player_hand.contains(&SchnapsenCard::new(card.suit, SchnapsenValue::King))
-            {
-                moves.push(SchnapsenMove::Marriage(card.suit));
-            }
-
-            if card.rank == SchnapsenValue::Jack
-                && state.get_trump_card().is_some()
-                && card.suit == *state.get_trump_suit()
-            {
-                moves.push(SchnapsenMove::TrumpSwap);
-            }
-        }
-
-        if !state.is_closed() {
-            moves.push(SchnapsenMove::CloseStock);
-        }
-
-        moves
+        player_hand.iter().map(|card| TrickMove(*card)).collect()
     }
 
     fn play_move(
@@ -197,48 +182,38 @@ where
             return Err(Self::Error::from(r#move));
         }
 
-        let result = match r#move {
-            SchnapsenMove::Card(card) => {
-                PlayerState::remove_card(state.get_mut_current_player().unwrap(), &card);
-                TrickState::play_card(state, card);
-                ActiveMarriageState::reset_active_marriage(state);
+        let mut events = Vec::new();
+        let TrickMove(card) = r#move;
 
-                if TrickState::get_trick_cards(state).len() != GameState::get_player_count(state) {
-                    Self::next_player(state);
-                    TrickPlayResult::Continue
-                } else {
-                    TrickPlayResult::Over(Self::end_trick(state))
-                }
-            }
-            SchnapsenMove::Marriage(suit) => {
-                DeclaredMarriageState::add_marriage(state.get_mut_current_player().unwrap(), suit);
-                ActiveMarriageState::set_active_marriage(state, suit);
-                TrickPlayResult::Marriage
-            }
-            SchnapsenMove::TrumpSwap => {
-                let suit = *TrumpState::get_trump_suit(state);
-                let card = SchnapsenCard::new(suit, SchnapsenValue::Jack);
+        state.get_mut_current_player().unwrap().remove_card(&card);
+        state.play_card(card);
 
-                PlayerState::remove_card(state.get_mut_current_player().unwrap(), &card);
-                let card = TrumpState::swap_trump_card(state, card).unwrap();
-                PlayerState::add_card_to_hand(state.get_mut_current_player().unwrap(), card);
+        events.push(TrickEvent::CardPlayed { player, card }.into());
 
-                TrickPlayResult::Continue
-            }
-            SchnapsenMove::CloseStock => {
-                let close_state = SchnapsenClosedStock { player };
-                CloseStockState::close_stock(state, close_state);
-                TrickPlayResult::Continue
-            }
+        if state.get_active_marriage().is_some() {
+            state.reset_active_marriage();
+            events.push(TrickEvent::ResetActiveMarriage.into());
+        }
+
+        let outcome = if TrickState::get_trick_cards(state).len()
+            != GameState::get_player_count(state)
+        {
+            let next_player = Self::next_player(state).expect("safe: current player is not `None`");
+            events.push(GameEvent::PlayerToMove(next_player));
+            TrickOutcome::InProgress
+        } else {
+            let (winner, trick) = Self::end_trick(state);
+            events.push(TrickEvent::Over { winner }.into());
+            TrickOutcome::Over { winner, trick }
         };
 
-        Ok(result)
+        Ok(TrickPlayResult { outcome, events })
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::rules::trick::ClosedStockRule;
+    use crate::trick::rules::ClosedStockRule;
 
     #[test]
     fn test_closed_stock_rules() {

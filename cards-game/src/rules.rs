@@ -7,11 +7,13 @@ use crate::state::game::GameState;
 pub trait GameRules<S: GameState> {
     type Card: Card;
     type Move: Move<Self::Card>;
+    type StartResult;
     type PlayMoveResult;
     type Error: From<Self::Move> + Debug;
     type Score: Copy + PartialEq;
+    type Context;
 
-    fn start(state: &mut S, dealer: usize);
+    fn start(state: &mut S, ctx: Self::Context) -> Self::StartResult;
 
     fn next_player(state: &mut S) -> Option<usize> {
         let next_player_idx = state

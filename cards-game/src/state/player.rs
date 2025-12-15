@@ -21,4 +21,10 @@ pub trait PlayerState {
             .position(|c| c == card)
             .map(|index| self.get_mut_hand().swap_remove(index))
     }
+
+    fn get_points(&self) -> <Self::Card as Card>::Score;
+
+    fn add_points(&mut self, points: <Self::Card as Card>::Score);
+
+    fn sub_points(&mut self, points: <Self::Card as Card>::Score);
 }

@@ -1,7 +1,7 @@
 use cards_game::card::common::CommonCard;
 use cards_game::r#move::Move;
 
-#[derive(Debug, PartialEq)]
+#[derive(Copy, Clone, Debug, PartialEq)]
 pub enum SchnapsenMove<C: CommonCard> {
     Card(C),
     Marriage(C::Suit),

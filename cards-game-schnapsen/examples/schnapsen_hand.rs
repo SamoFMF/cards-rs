@@ -6,10 +6,11 @@ use cards_game::rules::GameRules;
 use cards_game::state::common::{DeckState, TrumpState};
 use cards_game::state::game::GameState;
 use cards_game::state::player::PlayerState;
-use cards_game_schnapsen::card::{SchnapsenCard, SchnapsenValue};
-use cards_game_schnapsen::r#move::SchnapsenMove;
-use cards_game_schnapsen::result::HandPlayResult;
-use cards_game_schnapsen::rules::hand::SchnapsenHandRules;
+use cards_game_schnapsen::common::card::{SchnapsenCard, SchnapsenValue};
+use cards_game_schnapsen::common::r#move::SchnapsenMove;
+use cards_game_schnapsen::hand::context::HandContext;
+use cards_game_schnapsen::hand::result::HandOutcome;
+use cards_game_schnapsen::hand::rules::SchnapsenHandRules;
 use cards_game_schnapsen::state::SchnapsenState;
 
 fn parse_suit(suit: &str) -> Option<Suit> {
@@ -65,7 +66,11 @@ fn main() {
     println!("--- Starting Schnapsen Single Hand Example ---");
 
     let mut game_state = SchnapsenState::<SchnapsenCard>::new(0, 2);
-    SchnapsenHandRules::start(&mut game_state, 1);
+    let ctx = HandContext {
+        dealer: 1,
+        rng_seed: 0,
+    };
+    SchnapsenHandRules::start(&mut game_state, ctx);
 
     println!("\nHand has started");
     println!("Initial trump card: {:?}", game_state.get_trump_card());
@@ -106,9 +111,9 @@ fn main() {
                 .unwrap();
 
         println!("Move result: {move_result:?}");
-        match move_result {
-            HandPlayResult::Continue => {}
-            HandPlayResult::Over(winner) => {
+        match move_result.outcome {
+            HandOutcome::InProgress => {}
+            HandOutcome::Over { winner } => {
                 println!("Hand over. Winner: {winner}");
                 break;
             }

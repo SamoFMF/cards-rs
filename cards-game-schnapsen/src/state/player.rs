@@ -8,6 +8,7 @@ pub struct SchnapsenPlayer<C: Card> {
     pub hand: Vec<C>,
     pub tricks: Vec<C>,
     pub marriages: Vec<Suit>,
+    pub points: C::Score,
 }
 
 impl<C: Card> SchnapsenPlayer<C> {
@@ -16,15 +17,17 @@ impl<C: Card> SchnapsenPlayer<C> {
             hand: vec![],
             tricks: vec![],
             marriages: vec![],
+            points: C::Score::default(),
         }
     }
 
     #[cfg(test)]
-    pub fn new_test(hand: Vec<C>, tricks: Vec<C>, marriages: Vec<Suit>) -> Self {
+    pub fn new_test(hand: Vec<C>, tricks: Vec<C>, marriages: Vec<Suit>, score: C::Score) -> Self {
         Self {
             hand,
             tricks,
             marriages,
+            points: score,
         }
     }
 }
@@ -35,6 +38,7 @@ impl<C: Card> Default for SchnapsenPlayer<C> {
             hand: vec![],
             tricks: vec![],
             marriages: vec![],
+            points: C::Score::default(),
         }
     }
 }
@@ -48,6 +52,18 @@ impl<C: Card> PlayerState for SchnapsenPlayer<C> {
 
     fn get_mut_hand(&mut self) -> &mut Vec<Self::Card> {
         &mut self.hand
+    }
+
+    fn get_points(&self) -> <Self::Card as Card>::Score {
+        self.points
+    }
+
+    fn add_points(&mut self, points: <Self::Card as Card>::Score) {
+        self.points = self.points + points;
+    }
+
+    fn sub_points(&mut self, _points: <Self::Card as Card>::Score) {
+        unimplemented!("Functionality not supported");
     }
 }
 
@@ -81,7 +97,7 @@ impl<C: Card> DeclaredMarriageState for SchnapsenPlayer<C> {
 
 #[cfg(test)]
 mod tests {
-    use cards_game_schnapsen::card::{SchnapsenCard, SchnapsenValue};
+    use crate::common::card::{SchnapsenCard, SchnapsenValue};
 
     use super::*;
 

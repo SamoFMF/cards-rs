@@ -2,6 +2,8 @@ use cards_game::card::Card;
 use cards_game::card::common::{CommonCard, Suit};
 use cards_game::deck::Deck;
 
+pub type SchnapsenCardScore = u8;
+
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct SchnapsenCard {
     pub suit: Suit,
@@ -24,7 +26,7 @@ pub enum SchnapsenValue {
 }
 
 impl Card for SchnapsenCard {
-    type Score = u8;
+    type Score = SchnapsenCardScore;
 
     fn get_score(&self) -> Self::Score {
         self.rank as u8

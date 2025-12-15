@@ -1,8 +1,9 @@
-use rand::prelude::SliceRandom;
-
 use crate::card::Card;
 use crate::card::common::CommonCard;
 use crate::state::game::GameState;
+use rand::SeedableRng;
+use rand::prelude::SliceRandom;
+use rand::rngs::StdRng;
 
 pub trait CapturedCardsState {
     type Card: Card;
@@ -40,8 +41,10 @@ pub trait DeckState {
         cards
     }
 
-    fn shuffle(&mut self) {
-        DeckState::get_mut_deck(self).shuffle(&mut rand::rng());
+    // todo: use rng seed
+    fn shuffle(&mut self, rng_seed: u64) {
+        let mut rng = StdRng::seed_from_u64(rng_seed);
+        DeckState::get_mut_deck(self).shuffle(&mut rng);
     }
 }
 
@@ -71,6 +74,7 @@ pub trait TrickState: GameState {
     fn get_trick_cards(&self) -> &[Self::Card];
     fn play_card(&mut self, card: Self::Card);
     fn clear_trick(&mut self) -> Vec<Self::Card>;
+    fn reset(&mut self);
 }
 
 pub trait DeclaredMarriageState {

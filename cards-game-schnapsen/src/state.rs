@@ -1,11 +1,14 @@
-use crate::player::SchnapsenPlayer;
 use cards_game::card::common::CommonCard;
 use cards_game::deck::Deck;
 use cards_game::state::common::{
     ActiveMarriageState, CloseStockState, DeckState, TrickState, TrumpState,
 };
 use cards_game::state::game::GameState;
+use player::SchnapsenPlayer;
 
+pub mod player;
+
+#[derive(Copy, Clone, Debug)]
 pub struct SchnapsenClosedStock {
     pub player: usize,
 }
@@ -134,6 +137,10 @@ impl<C: CommonCard> TrickState for SchnapsenState<C> {
     fn clear_trick(&mut self) -> Vec<Self::Card> {
         std::mem::take(&mut self.trick)
     }
+
+    fn reset(&mut self) {
+        self.clear_trick();
+    }
 }
 
 impl<C: CommonCard> ActiveMarriageState for SchnapsenState<C> {
@@ -154,7 +161,7 @@ impl<C: CommonCard> ActiveMarriageState for SchnapsenState<C> {
 
 #[cfg(test)]
 mod tests {
-    use crate::card::{SchnapsenCard, SchnapsenValue};
+    use crate::common::card::{SchnapsenCard, SchnapsenValue};
     use cards_game::card::common::Suit;
 
     use super::*;
