@@ -5,5 +5,5 @@ pub enum TrickEvent<C: CommonCard> {
     Started { leader: usize },
     CardPlayed { player: usize, card: C },
     ResetActiveMarriage,
-    Over { winner: usize },
+    Ended { winner: usize },
 }

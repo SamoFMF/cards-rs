@@ -8,7 +8,7 @@ use dashmap::DashMap;
 
 // todo: Can we make this <G> instead of <G: Game>?
 pub struct AppState<G: Game> {
-    pub connection_manager: ConnectionManager<G::Result>,
+    pub connection_manager: ConnectionManager<G::Event>,
     pub lobby: LobbyState,
     pub player_registry: PlayerRegistryState,
     pub rooms: DashMap<RoomId, RoomSenders<G::State, G::Move>>,

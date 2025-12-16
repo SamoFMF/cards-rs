@@ -1,10 +1,13 @@
 use cards_game::card::Card;
 use cards_game::card::common::{CommonCard, Suit};
 use cards_game::deck::Deck;
+#[cfg(feature = "serde")]
+use serde::{Deserialize, Serialize};
 
 pub type SchnapsenCardScore = u8;
 
 #[derive(Copy, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct SchnapsenCard {
     pub suit: Suit,
     pub rank: SchnapsenValue,
@@ -16,6 +19,7 @@ impl SchnapsenCard {
     }
 }
 
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub enum SchnapsenValue {
     Jack = 2,

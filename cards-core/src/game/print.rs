@@ -1,4 +1,5 @@
 use crate::PlayerId;
+use crate::audience::Audience;
 use crate::game::{Game, GameMetadata};
 
 #[derive(Copy, Clone, Debug)]
@@ -6,7 +7,7 @@ pub struct PrintGame(pub usize);
 
 impl Game for PrintGame {
     type Move = i32;
-    type Result = i32;
+    type Event = i32;
     type State = i32;
     type Error = std::io::Error; // todo
 
@@ -18,17 +19,25 @@ impl Game for PrintGame {
     }
 
     fn new() -> Self {
-        Self(2)
+        Self(0)
+    }
+
+    fn start(
+        &mut self,
+        players: Vec<PlayerId>,
+    ) -> Result<Vec<(Audience, Self::Event)>, Self::Error> {
+        self.0 = players.len();
+        println!("Game started");
+        Ok(vec![])
     }
 
     fn apply_move(
         &mut self,
         player: PlayerId,
         mv: Self::Move,
-    ) -> Result<Self::Result, Self::Error> {
+    ) -> Result<Vec<(Audience, Self::Event)>, Self::Error> {
         println!("Player {player:?} played move {mv}");
-
-        Ok(mv)
+        Ok(vec![(Audience::Everyone, mv)])
     }
 
     fn get_state(&self) -> Self::State {

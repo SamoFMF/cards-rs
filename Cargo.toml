@@ -6,6 +6,7 @@ resolver = "3"
 axum = "0.8.7"
 cards-core = { path = "cards-core" }
 cards-game = { path = "cards-game" }
+cards-game-schnapsen = { path = "cards-game-schnapsen" }
 cards-protocol = { path = "cards-protocol" }
 dashmap = "6.1.0"
 futures-util = "0.3.31"

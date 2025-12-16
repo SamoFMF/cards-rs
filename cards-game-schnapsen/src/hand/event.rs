@@ -1,12 +1,12 @@
 use crate::state::SchnapsenClosedStock;
-use cards_game::card::common::{CommonCard, Suit};
+use cards_game::card::common::CommonCard;
 
 #[derive(Debug)]
 pub enum HandEvent<C: CommonCard> {
     Started {
         dealer: usize,
         leader: usize,
-        trump: Suit,
+        trump: C,
         rng_seed: u64,
     },
     TrickPointsAwarded {
@@ -30,7 +30,7 @@ pub enum HandEvent<C: CommonCard> {
         player: usize,
         close_state: SchnapsenClosedStock,
     },
-    Over {
+    Ended {
         winner: usize,
         points: C::Score,
     },

@@ -1,5 +1,3 @@
-pub mod simple;
-
 use crate::PlayerId;
 use crate::game::Game;
 use serde::{Deserialize, Serialize};

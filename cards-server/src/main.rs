@@ -1,9 +1,11 @@
 use self::server::state::AppState;
-use cards_core::{game::print::PrintGame, lobby::simple::SimpleLobby, room::simple::SimpleRoom};
+use crate::schnapsen::game::SchnapsenGame;
+use cards_core::lobby::simple::SimpleLobby;
 use lobby::actor::LobbyActor;
 use lobby::state::LobbyState;
 use player_registry::actor::PlayerRegistryActor;
 use player_registry::state::PlayerRegistryState;
+use room::simple::SimpleRoom;
 use server::routes;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -16,9 +18,10 @@ mod lobby;
 mod player;
 mod player_registry;
 mod room;
+mod schnapsen;
 mod server;
 
-type Room = SimpleRoom<PrintGame>;
+type Room = SimpleRoom<SchnapsenGame>;
 
 #[tokio::main]
 async fn main() {
@@ -48,7 +51,7 @@ async fn main() {
         PlayerRegistryActor::new(Arc::clone(&state), player_command_rx, player_event_rx);
     tokio::spawn(player_registry.run());
 
-    let app = routes::server_routes::<Room, PrintGame>(state);
+    let app = routes::server_routes::<Room, SchnapsenGame>(state);
     let listener = TcpListener::bind("[::]:8080").await.unwrap();
     info!("Listening on {}", listener.local_addr().unwrap());
 

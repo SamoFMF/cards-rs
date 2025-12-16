@@ -1,6 +1,6 @@
-use crate::PlayerId;
-use crate::game::Game;
-use crate::room::{Room, RoomId, RoomStatus};
+use cards_core::PlayerId;
+use cards_core::game::Game;
+use cards_core::room::{Room, RoomId, RoomStatus};
 use uuid::Uuid;
 
 #[derive(Clone, Debug)]

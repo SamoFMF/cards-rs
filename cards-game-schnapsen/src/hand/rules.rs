@@ -97,7 +97,7 @@ where
             HandEvent::Started {
                 dealer,
                 leader,
-                trump: trump_card.suit,
+                trump: trump_card,
                 rng_seed,
             }
             .into(),
@@ -220,7 +220,7 @@ where
 
                         if points >= WIN_CONDITION {
                             state.set_current_player_idx(None);
-                            events.push(HandEvent::Over { winner, points }.into());
+                            events.push(HandEvent::Ended { winner, points }.into());
 
                             HandOutcome::Over { winner }
                         } else if Self::is_hand_over(state) {
@@ -234,7 +234,7 @@ where
                             };
 
                             state.set_current_player_idx(None);
-                            events.push(HandEvent::Over { winner, points }.into());
+                            events.push(HandEvent::Ended { winner, points }.into());
 
                             HandOutcome::Over { winner }
                         } else {
@@ -294,7 +294,7 @@ where
                 let outcome = if points >= WIN_CONDITION {
                     state.set_current_player_idx(None);
                     events.push(
-                        HandEvent::Over {
+                        HandEvent::Ended {
                             winner: player,
                             points,
                         }

@@ -56,4 +56,12 @@ impl<M: Clone> ConnectionManager<M> {
             })
         }
     }
+
+    pub fn send_to_topic_player(&self, topic: &str, player: &PlayerId, msg: ServerMessage<M>) {
+        if let Some(topic) = self.topics.get(topic) {
+            if topic.contains(player) {
+                self.send_to_player(player, msg);
+            }
+        }
+    }
 }

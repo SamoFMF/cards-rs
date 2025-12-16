@@ -1,7 +1,9 @@
 use crate::lobby::model::event::LobbyEvent;
+use crate::room::event_broadcaster::EventBroadcaster;
 use crate::room::model::command::{GameCommand, RoomCommand};
 use crate::room::model::event::RoomEvent;
 use crate::server::state::AppState;
+use cards_core::audience::Audience;
 use cards_core::game::Game;
 use cards_core::room::Room;
 use cards_protocol::message::ServerMessage;
@@ -81,11 +83,8 @@ impl<R: Room> RoomActor<R, R::Game> {
                 }
                 GameCommand::Play(player_id, mv) => {
                     debug!(?player_id, ?room_id, ?mv, "Played move");
-                    if let Ok(res) = self.room.game_mut().apply_move(player_id, mv) {
-                        self.state.connection_manager.send_to_topic(
-                            &self.topic,
-                            ServerMessage::Game(GameResponse::Played(player_id, res)),
-                        );
+                    if let Ok(events) = self.room.game_mut().apply_move(player_id, mv) {
+                        self.broadcast_events(events);
                     }
                 }
             },
@@ -132,6 +131,18 @@ impl<R: Room> RoomActor<R, R::Game> {
                     debug!(?player_id, ?room_id, "Game started");
                     self.send_lobby_event(LobbyEvent::UpdateRoom((&self.room).into()))
                         .await;
+
+                    // Start game
+                    // todo: consider moving into Room::start_game
+                    let players = self.room.players().to_vec();
+                    if let Ok(events) = self.room.game_mut().start(players.clone()) {
+                        self.state.connection_manager.send_to_topic(
+                            &self.topic,
+                            ServerMessage::Game(GameResponse::Started { room_id, players }),
+                        );
+
+                        self.broadcast_events(events);
+                    }
                 }
             }
         };
@@ -139,5 +150,10 @@ impl<R: Room> RoomActor<R, R::Game> {
 
     async fn send_lobby_event(&self, event: LobbyEvent) {
         self.state.lobby.event_tx.send(event).await.unwrap();
+    }
+
+    fn broadcast_events(&self, events: Vec<(Audience, <R::Game as Game>::Event)>) {
+        let broadcaster = EventBroadcaster::new(&self.topic, Arc::clone(&self.state));
+        broadcaster.broadcast(events);
     }
 }

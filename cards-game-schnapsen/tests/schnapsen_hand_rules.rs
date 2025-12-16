@@ -324,7 +324,10 @@ mod play_move {
             events[1],
             GameEvent::Hand(HandEvent::MarriagePointsAwarded { .. })
         ));
-        assert!(matches!(events[2], GameEvent::Hand(HandEvent::Over { .. })));
+        assert!(matches!(
+            events[2],
+            GameEvent::Hand(HandEvent::Ended { .. })
+        ));
     }
 
     #[test]
@@ -379,7 +382,7 @@ mod play_move {
         ));
         assert!(matches!(
             events[1],
-            GameEvent::Trick(TrickEvent::Over { .. })
+            GameEvent::Trick(TrickEvent::Ended { .. })
         ));
         assert!(matches!(
             events[2],
@@ -464,7 +467,7 @@ mod play_move {
         ));
         assert!(matches!(
             events[1],
-            GameEvent::Trick(TrickEvent::Over { .. })
+            GameEvent::Trick(TrickEvent::Ended { .. })
         ));
         assert!(matches!(
             events[2],
@@ -524,7 +527,7 @@ mod play_move {
         ));
         assert!(matches!(
             events[1],
-            GameEvent::Trick(TrickEvent::Over { .. })
+            GameEvent::Trick(TrickEvent::Ended { .. })
         ));
         assert!(matches!(
             events[2],
@@ -538,7 +541,10 @@ mod play_move {
             events[4],
             GameEvent::Hand(HandEvent::MarriagePointsAwarded { .. })
         ));
-        assert!(matches!(events[5], GameEvent::Hand(HandEvent::Over { .. })));
+        assert!(matches!(
+            events[5],
+            GameEvent::Hand(HandEvent::Ended { .. })
+        ));
     }
 
     #[test]
@@ -581,13 +587,16 @@ mod play_move {
         ));
         assert!(matches!(
             events[1],
-            GameEvent::Trick(TrickEvent::Over { .. })
+            GameEvent::Trick(TrickEvent::Ended { .. })
         ));
         assert!(matches!(
             events[2],
             GameEvent::Hand(HandEvent::TrickPointsAwarded { .. })
         ));
-        assert!(matches!(events[3], GameEvent::Hand(HandEvent::Over { .. })));
+        assert!(matches!(
+            events[3],
+            GameEvent::Hand(HandEvent::Ended { .. })
+        ));
     }
 
     #[test]
@@ -696,13 +705,16 @@ mod play_move {
             ));
             assert!(matches!(
                 events[1],
-                GameEvent::Trick(TrickEvent::Over { .. })
+                GameEvent::Trick(TrickEvent::Ended { .. })
             ));
             assert!(matches!(
                 events[2],
                 GameEvent::Hand(HandEvent::TrickPointsAwarded { .. })
             ));
-            assert!(matches!(events[3], GameEvent::Hand(HandEvent::Over { .. })));
+            assert!(matches!(
+                events[3],
+                GameEvent::Hand(HandEvent::Ended { .. })
+            ));
         }
 
         #[test]
@@ -747,13 +759,16 @@ mod play_move {
             ));
             assert!(matches!(
                 events[1],
-                GameEvent::Trick(TrickEvent::Over { .. })
+                GameEvent::Trick(TrickEvent::Ended { .. })
             ));
             assert!(matches!(
                 events[2],
                 GameEvent::Hand(HandEvent::TrickPointsAwarded { .. })
             ));
-            assert!(matches!(events[3], GameEvent::Hand(HandEvent::Over { .. })));
+            assert!(matches!(
+                events[3],
+                GameEvent::Hand(HandEvent::Ended { .. })
+            ));
         }
     }
 }

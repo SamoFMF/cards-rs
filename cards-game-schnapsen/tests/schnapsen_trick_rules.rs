@@ -569,7 +569,7 @@ mod play_move {
         ));
         assert!(matches!(
             events[1],
-            GameEvent::Trick(TrickEvent::Over { .. })
+            GameEvent::Trick(TrickEvent::Ended { .. })
         ));
     }
 }

@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+pub mod audience;
 pub mod game;
 pub mod lobby;
 pub mod player;

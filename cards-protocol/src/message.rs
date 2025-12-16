@@ -16,8 +16,8 @@ pub enum ClientMessage<M> {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "type", content = "data")]
-pub enum ServerMessage<M> {
+pub enum ServerMessage<E> {
     Lobby(LobbyResponse),
     Player(PlayerResponse),
-    Game(GameResponse<M>),
+    Game(GameResponse<E>),
 }

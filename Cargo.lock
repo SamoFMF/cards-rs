@@ -109,6 +109,7 @@ name = "cards-game"
 version = "0.1.0"
 dependencies = [
  "rand",
+ "serde",
 ]
 
 [[package]]
@@ -116,6 +117,8 @@ name = "cards-game-schnapsen"
 version = "0.1.0"
 dependencies = [
  "cards-game",
+ "rand",
+ "serde",
 ]
 
 [[package]]
@@ -135,9 +138,12 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "cards-core",
+ "cards-game",
+ "cards-game-schnapsen",
  "cards-protocol",
  "dashmap",
  "futures-util",
+ "serde",
  "tokio",
  "tower-http",
  "tracing",

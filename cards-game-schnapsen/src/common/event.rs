@@ -17,7 +17,6 @@ where
 
     // region:flow
     PlayerToMove(usize),
-    CardDealt { player: usize, card: C },
     CardsDealt { deals: Vec<(usize, Vec<C>)> },
     // endregion
 

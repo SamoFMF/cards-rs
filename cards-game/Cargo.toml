@@ -7,3 +7,8 @@ description = "Card game library."
 
 [dependencies]
 rand = { workspace = true }
+serde = { workspace = true, optional = true }
+
+[features]
+default = []
+serde = ["dep:serde"]

@@ -203,7 +203,7 @@ where
             TrickOutcome::InProgress
         } else {
             let (winner, trick) = Self::end_trick(state);
-            events.push(TrickEvent::Over { winner }.into());
+            events.push(TrickEvent::Ended { winner }.into());
             TrickOutcome::Over { winner, trick }
         };
 
