@@ -3,6 +3,7 @@ use std::fmt::Debug;
 use crate::card::Card;
 use crate::r#move::Move;
 use crate::state::game::GameState;
+use crate::utils::get_next_player;
 
 pub trait GameRules<S: GameState> {
     type Card: Card;
@@ -18,7 +19,7 @@ pub trait GameRules<S: GameState> {
     fn next_player(state: &mut S) -> Option<usize> {
         let next_player_idx = state
             .get_current_player_idx()
-            .map(|player| (player + 1) % state.get_players().len());
+            .map(|player| get_next_player(player, state.get_player_count()));
         state.set_current_player_idx(next_player_idx);
 
         next_player_idx

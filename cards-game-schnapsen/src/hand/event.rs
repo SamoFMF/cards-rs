@@ -32,6 +32,6 @@ pub enum HandEvent<C: CommonCard> {
     },
     Ended {
         winner: usize,
-        points: C::Score,
+        points: u8,
     },
 }

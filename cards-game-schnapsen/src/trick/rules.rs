@@ -14,6 +14,7 @@ use cards_game::state::common::{
 };
 use cards_game::state::game::GameState;
 use cards_game::state::player::PlayerState;
+use std::iter::Sum;
 
 pub struct SchnapsenTrickRules;
 
@@ -50,6 +51,14 @@ impl SchnapsenTrickRules {
             })
             .unwrap()
             .0
+    }
+
+    fn calculate_score<C>(trick: &[C]) -> C::Score
+    where
+        C: CommonCard,
+        C::Score: Sum,
+    {
+        trick.iter().map(|card| card.get_score()).sum()
     }
 }
 
@@ -203,8 +212,13 @@ where
             TrickOutcome::InProgress
         } else {
             let (winner, trick) = Self::end_trick(state);
-            events.push(TrickEvent::Ended { winner }.into());
-            TrickOutcome::Over { winner, trick }
+            let points = Self::calculate_score(&trick);
+            events.push(TrickEvent::Ended { winner, points }.into());
+            TrickOutcome::Over {
+                winner,
+                trick,
+                points,
+            }
         };
 
         Ok(TrickPlayResult { outcome, events })

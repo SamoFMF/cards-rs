@@ -1,3 +1,4 @@
+use crate::common::card::SchnapsenCardScore;
 use cards_game::card::common::CommonCard;
 use cards_game::deck::Deck;
 use cards_game::state::common::{
@@ -11,6 +12,7 @@ pub mod player;
 #[derive(Copy, Clone, Debug)]
 pub struct SchnapsenClosedStock {
     pub player: usize,
+    pub opponent_points: SchnapsenCardScore,
 }
 
 pub struct SchnapsenState<C: CommonCard> {

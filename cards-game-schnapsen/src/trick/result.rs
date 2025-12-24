@@ -7,5 +7,9 @@ pub type TrickPlayResult<C> = SchnapsenResult<C, TrickOutcome<C>>;
 #[derive(Debug)]
 pub enum TrickOutcome<C: CommonCard> {
     InProgress,
-    Over { winner: usize, trick: Vec<C> },
+    Over {
+        winner: usize,
+        trick: Vec<C>,
+        points: C::Score,
+    },
 }

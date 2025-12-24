@@ -20,7 +20,7 @@ use cards_game::state::common::{
 };
 use cards_game::state::game::GameState;
 use cards_game::state::player::PlayerState;
-use std::iter::Sum;
+use cards_game::utils::get_next_player;
 
 const WIN_CONDITION: u8 = 66;
 const DOUBLE_POINTS: u8 = 33;
@@ -39,12 +39,29 @@ impl SchnapsenHandRules {
             .all(|player| player.get_hand().is_empty())
     }
 
-    fn calculate_trick_points<C>(&self, trick: &[C]) -> C::Score
+    fn calculate_points_for_winner<P, S>(winner: usize, state: &S) -> u8
     where
-        C: CommonCard,
-        C::Score: Sum,
+        P: PlayerState<Card = SchnapsenCard>,
+        S: GameState<Player = P>,
     {
-        trick.iter().map(|card| card.get_score()).sum()
+        let opponent = get_next_player(winner, state.get_player_count());
+        let opponent_points = state.get_players()[opponent].get_points();
+
+        Self::calculate_points(opponent_points)
+    }
+
+    fn calculate_points(opponent_points: u8) -> u8 {
+        if opponent_points == 0 {
+            3
+        } else if opponent_points < DOUBLE_POINTS {
+            2
+        } else {
+            1
+        }
+    }
+
+    fn calculate_closed_stock_points(opponent_points: u8) -> u8 {
+        if opponent_points == 0 { 3 } else { 2 }
     }
 }
 
@@ -93,7 +110,7 @@ where
         let leader = (dealer + 1) % num_players;
         state.set_current_player_idx(Some(leader));
 
-        let events = vec![
+        let mut events = vec![
             HandEvent::Started {
                 dealer,
                 leader,
@@ -102,8 +119,11 @@ where
             }
             .into(),
             GameEvent::CardsDealt { deals: hands },
-            GameEvent::PlayerToMove(leader),
         ];
+
+        let ctx = TrickContext { leader };
+        let trick_events = SchnapsenTrickRules::start(state, ctx).events;
+        events.extend(trick_events);
 
         HandStartResult {
             outcome: (),
@@ -186,17 +206,12 @@ where
 
                 let outcome = match outcome {
                     TrickOutcome::InProgress => HandOutcome::InProgress,
-                    TrickOutcome::Over { winner, trick } => {
-                        let mut points = Self.calculate_trick_points(&trick);
+                    TrickOutcome::Over {
+                        winner,
+                        trick,
+                        mut points,
+                    } => {
                         state.get_mut_players()[winner].add_captured_cards(trick);
-
-                        events.push(
-                            HandEvent::TrickPointsAwarded {
-                                player: winner,
-                                points,
-                            }
-                            .into(),
-                        );
 
                         let player = &state.get_players()[winner];
                         if player.get_points() == 0 && !player.get_marriages().is_empty() {
@@ -220,23 +235,42 @@ where
 
                         if points >= WIN_CONDITION {
                             state.set_current_player_idx(None);
+
+                            let points = match state.get_closed_state() {
+                                Some(closed_stock) => {
+                                    if winner == closed_stock.player {
+                                        Self::calculate_points(closed_stock.opponent_points)
+                                    } else {
+                                        Self::calculate_closed_stock_points(
+                                            closed_stock.opponent_points,
+                                        )
+                                    }
+                                }
+                                None => Self::calculate_points_for_winner(winner, state),
+                            };
+
                             events.push(HandEvent::Ended { winner, points }.into());
 
-                            HandOutcome::Over { winner }
+                            HandOutcome::Over { winner, points } // todo: points
                         } else if Self::is_hand_over(state) {
-                            let winner = match state.get_closed_state() {
+                            let (winner, points) = match state.get_closed_state() {
                                 Some(closed_stock) => {
-                                    state.set_current_player_idx(Some(closed_stock.player));
-                                    SchnapsenHandRules::next_player(state)
-                                        .expect("safe: player was set to `Some`")
+                                    let winner = get_next_player(
+                                        closed_stock.player,
+                                        state.get_player_count(),
+                                    );
+                                    let points = Self::calculate_closed_stock_points(
+                                        closed_stock.opponent_points,
+                                    );
+                                    (winner, points)
                                 }
-                                None => winner,
+                                None => (winner, Self::calculate_points_for_winner(winner, state)),
                             };
 
                             state.set_current_player_idx(None);
                             events.push(HandEvent::Ended { winner, points }.into());
 
-                            HandOutcome::Over { winner }
+                            HandOutcome::Over { winner, points: 0 } // todo: points
                         } else {
                             let ctx = TrickContext { leader: winner };
                             let start_trick_events = SchnapsenTrickRules::start(state, ctx).events;
@@ -301,7 +335,10 @@ where
                         .into(),
                     );
 
-                    HandOutcome::Over { winner: player }
+                    HandOutcome::Over {
+                        winner: player,
+                        points: 0,
+                    } // todo: points
                 } else {
                     HandOutcome::InProgress
                 };
@@ -333,7 +370,11 @@ where
                 })
             }
             SchnapsenMove::CloseStock => {
-                let close_state = SchnapsenClosedStock { player };
+                let opponent = get_next_player(player, state.get_player_count());
+                let close_state = SchnapsenClosedStock {
+                    player,
+                    opponent_points: Self::get_player_score(state, opponent),
+                };
                 state.close_stock(close_state);
 
                 let events = vec![

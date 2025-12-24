@@ -339,8 +339,10 @@ mod play_move {
     #[test]
     fn trick_over_no_win_closed_stock() {
         let player = 0;
-        let options =
-            GameStateOptions::new(player, 2).with_closed_stock(SchnapsenClosedStock { player });
+        let options = GameStateOptions::new(player, 2).with_closed_stock(SchnapsenClosedStock {
+            player,
+            opponent_points: 0,
+        });
         assert_trick_over_no_win_no_draw(options);
     }
 
@@ -375,7 +377,7 @@ mod play_move {
         );
 
         // Events
-        assert_eq!(5, events.len());
+        assert_eq!(4, events.len());
         assert!(matches!(
             events[0],
             GameEvent::Trick(TrickEvent::CardPlayed { .. })
@@ -386,13 +388,9 @@ mod play_move {
         ));
         assert!(matches!(
             events[2],
-            GameEvent::Hand(HandEvent::TrickPointsAwarded { .. })
-        ));
-        assert!(matches!(
-            events[3],
             GameEvent::Trick(TrickEvent::Started { .. })
         ));
-        assert!(matches!(events[4], GameEvent::PlayerToMove(_)));
+        assert!(matches!(events[3], GameEvent::PlayerToMove(_)));
     }
 
     #[test]
@@ -460,7 +458,7 @@ mod play_move {
         );
 
         // Events
-        assert_eq!(6, events.len());
+        assert_eq!(5, events.len());
         assert!(matches!(
             events[0],
             GameEvent::Trick(TrickEvent::CardPlayed { .. })
@@ -469,16 +467,12 @@ mod play_move {
             events[1],
             GameEvent::Trick(TrickEvent::Ended { .. })
         ));
+        assert!(matches!(events[2], GameEvent::CardsDealt { .. }));
         assert!(matches!(
-            events[2],
-            GameEvent::Hand(HandEvent::TrickPointsAwarded { .. })
-        ));
-        assert!(matches!(events[3], GameEvent::CardsDealt { .. }));
-        assert!(matches!(
-            events[4],
+            events[3],
             GameEvent::Trick(TrickEvent::Started { .. })
         ));
-        assert!(matches!(events[5], GameEvent::PlayerToMove(_)));
+        assert!(matches!(events[4], GameEvent::PlayerToMove(_)));
     }
 
     #[test]
@@ -507,6 +501,7 @@ mod play_move {
         match outcome {
             HandOutcome::Over {
                 winner: hand_winner,
+                ..
             } => assert_eq!(winner, hand_winner),
             _ => assert!(false),
         }
@@ -520,7 +515,7 @@ mod play_move {
         );
 
         // Events
-        assert_eq!(6, events.len());
+        assert_eq!(5, events.len());
         assert!(matches!(
             events[0],
             GameEvent::Trick(TrickEvent::CardPlayed { .. })
@@ -531,7 +526,7 @@ mod play_move {
         ));
         assert!(matches!(
             events[2],
-            GameEvent::Hand(HandEvent::TrickPointsAwarded { .. })
+            GameEvent::Hand(HandEvent::MarriagePointsAwarded { .. })
         ));
         assert!(matches!(
             events[3],
@@ -539,10 +534,6 @@ mod play_move {
         ));
         assert!(matches!(
             events[4],
-            GameEvent::Hand(HandEvent::MarriagePointsAwarded { .. })
-        ));
-        assert!(matches!(
-            events[5],
             GameEvent::Hand(HandEvent::Ended { .. })
         ));
     }
@@ -567,6 +558,7 @@ mod play_move {
         match outcome {
             HandOutcome::Over {
                 winner: hand_winner,
+                ..
             } => assert_eq!(winner, hand_winner),
             _ => assert!(false),
         }
@@ -580,7 +572,7 @@ mod play_move {
         );
 
         // Events
-        assert_eq!(4, events.len());
+        assert_eq!(3, events.len());
         assert!(matches!(
             events[0],
             GameEvent::Trick(TrickEvent::CardPlayed { .. })
@@ -591,10 +583,6 @@ mod play_move {
         ));
         assert!(matches!(
             events[2],
-            GameEvent::Hand(HandEvent::TrickPointsAwarded { .. })
-        ));
-        assert!(matches!(
-            events[3],
             GameEvent::Hand(HandEvent::Ended { .. })
         ));
     }
@@ -671,7 +659,10 @@ mod play_move {
             let options = GameStateOptions::new(player, 2)
                 .with_trump(SetTrump::Suit(Suit::Diamonds))
                 .with_trick(vec![SchnapsenCard::new(Suit::Spades, SchnapsenValue::Ace)])
-                .with_closed_stock(SchnapsenClosedStock { player: winner });
+                .with_closed_stock(SchnapsenClosedStock {
+                    player: winner,
+                    opponent_points: 0,
+                });
 
             let mut state = setup_game_state(options);
 
@@ -685,6 +676,7 @@ mod play_move {
             match outcome {
                 HandOutcome::Over {
                     winner: hand_winner,
+                    ..
                 } => assert_eq!(player, hand_winner),
                 _ => assert!(false),
             }
@@ -698,7 +690,7 @@ mod play_move {
             );
 
             // Events
-            assert_eq!(4, events.len());
+            assert_eq!(3, events.len());
             assert!(matches!(
                 events[0],
                 GameEvent::Trick(TrickEvent::CardPlayed { .. })
@@ -709,10 +701,6 @@ mod play_move {
             ));
             assert!(matches!(
                 events[2],
-                GameEvent::Hand(HandEvent::TrickPointsAwarded { .. })
-            ));
-            assert!(matches!(
-                events[3],
                 GameEvent::Hand(HandEvent::Ended { .. })
             ));
         }
@@ -725,7 +713,10 @@ mod play_move {
             let options = GameStateOptions::new(player, 2)
                 .with_trump(SetTrump::Suit(Suit::Diamonds))
                 .with_trick(vec![SchnapsenCard::new(Suit::Spades, SchnapsenValue::Ace)])
-                .with_closed_stock(SchnapsenClosedStock { player });
+                .with_closed_stock(SchnapsenClosedStock {
+                    player,
+                    opponent_points: 0,
+                });
 
             let mut state = setup_game_state(options);
 
@@ -739,6 +730,7 @@ mod play_move {
             match outcome {
                 HandOutcome::Over {
                     winner: hand_winner,
+                    ..
                 } => assert_eq!(winner, hand_winner),
                 _ => assert!(false),
             }
@@ -752,7 +744,7 @@ mod play_move {
             );
 
             // Events
-            assert_eq!(4, events.len());
+            assert_eq!(3, events.len());
             assert!(matches!(
                 events[0],
                 GameEvent::Trick(TrickEvent::CardPlayed { .. })
@@ -763,10 +755,6 @@ mod play_move {
             ));
             assert!(matches!(
                 events[2],
-                GameEvent::Hand(HandEvent::TrickPointsAwarded { .. })
-            ));
-            assert!(matches!(
-                events[3],
                 GameEvent::Hand(HandEvent::Ended { .. })
             ));
         }

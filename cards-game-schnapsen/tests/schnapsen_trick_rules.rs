@@ -179,7 +179,10 @@ mod get_legal_moves {
         fn test_rule_1_closed_stock() {
             let player = 0;
             let options =
-                GameStateOptions::new(player, 2).with_closed_stock(SchnapsenClosedStock { player });
+                GameStateOptions::new(player, 2).with_closed_stock(SchnapsenClosedStock {
+                    player,
+                    opponent_points: 0,
+                });
             assert_rule_1(options);
         }
 
@@ -193,7 +196,10 @@ mod get_legal_moves {
         fn test_rule_2_closed_stock() {
             let player = 0;
             let options =
-                GameStateOptions::new(player, 2).with_closed_stock(SchnapsenClosedStock { player });
+                GameStateOptions::new(player, 2).with_closed_stock(SchnapsenClosedStock {
+                    player,
+                    opponent_points: 0,
+                });
             assert_rule_2(options);
         }
 
@@ -207,7 +213,10 @@ mod get_legal_moves {
         fn test_rule_3_closed_stock() {
             let player = 0;
             let options =
-                GameStateOptions::new(player, 2).with_closed_stock(SchnapsenClosedStock { player });
+                GameStateOptions::new(player, 2).with_closed_stock(SchnapsenClosedStock {
+                    player,
+                    opponent_points: 0,
+                });
             assert_rule_3(options);
         }
 
@@ -221,7 +230,10 @@ mod get_legal_moves {
         fn test_rule_4_closed_stock() {
             let player = 0;
             let options =
-                GameStateOptions::new(player, 2).with_closed_stock(SchnapsenClosedStock { player });
+                GameStateOptions::new(player, 2).with_closed_stock(SchnapsenClosedStock {
+                    player,
+                    opponent_points: 0,
+                });
             assert_rule_4(options);
         }
 
@@ -382,6 +394,7 @@ mod get_legal_moves {
             &mut state,
             SchnapsenClosedStock {
                 player: current_player,
+                opponent_points: 0,
             },
         );
         let moves = SchnapsenTrickRules::get_legal_moves(&state, current_player);
