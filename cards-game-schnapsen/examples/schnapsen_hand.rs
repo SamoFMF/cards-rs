@@ -11,7 +11,7 @@ use cards_game_schnapsen::common::r#move::SchnapsenMove;
 use cards_game_schnapsen::hand::context::HandContext;
 use cards_game_schnapsen::hand::result::HandOutcome;
 use cards_game_schnapsen::hand::rules::SchnapsenHandRules;
-use cards_game_schnapsen::state::SchnapsenState;
+use cards_game_schnapsen::hand::state::SchnapsenHandState;
 
 fn parse_suit(suit: &str) -> Option<Suit> {
     match suit {
@@ -65,7 +65,7 @@ fn get_user_input(prompt: &str) -> String {
 fn main() {
     println!("--- Starting Schnapsen Single Hand Example ---");
 
-    let mut game_state = SchnapsenState::<SchnapsenCard>::new(0, 2);
+    let mut game_state = SchnapsenHandState::<SchnapsenCard>::new(0, 2);
     let ctx = HandContext {
         dealer: 1,
         rng_seed: 0,
@@ -113,8 +113,8 @@ fn main() {
         println!("Move result: {move_result:?}");
         match move_result.outcome {
             HandOutcome::InProgress => {}
-            HandOutcome::Over { winner } => {
-                println!("Hand over. Winner: {winner}");
+            HandOutcome::Over { winner, points } => {
+                println!("Hand over.\n\tWinner: {winner}\n\tPoints: {points}");
                 break;
             }
         }

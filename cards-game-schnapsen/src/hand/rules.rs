@@ -3,17 +3,17 @@ use crate::common::error::SchnapsenError;
 use crate::common::event::GameEvent;
 use crate::common::r#move::SchnapsenMove;
 use crate::common::utils::eval_marriage;
+use crate::hand::HandId;
 use crate::hand::context::HandContext;
 use crate::hand::event::HandEvent;
 use crate::hand::result::{HandOutcome, HandPlayResult, HandStartResult};
+use crate::hand::utils::derive_hand_seed;
 use crate::state::SchnapsenClosedStock;
-use crate::trick::context::TrickContext;
-use crate::trick::r#move::TrickMove;
-use crate::trick::result::{TrickOutcome, TrickPlayResult};
-use crate::trick::rules::SchnapsenTrickRules;
+use crate::trick::SchnapsenTrickLogic;
 use cards_game::card::Card;
 use cards_game::card::common::{CommonCard, Suit};
 use cards_game::rules::GameRules;
+use cards_game::state::HandState;
 use cards_game::state::common::{
     ActiveMarriageState, CapturedCardsState, CloseStockState, DeckState, DeclaredMarriageState,
     TrickState, TrumpState,
@@ -21,6 +21,8 @@ use cards_game::state::common::{
 use cards_game::state::game::GameState;
 use cards_game::state::player::PlayerState;
 use cards_game::utils::get_next_player;
+use rand::SeedableRng;
+use rand::rngs::StdRng;
 
 const WIN_CONDITION: u8 = 66;
 const DOUBLE_POINTS: u8 = 33;
@@ -63,6 +65,46 @@ impl SchnapsenHandRules {
     fn calculate_closed_stock_points(opponent_points: u8) -> u8 {
         if opponent_points == 0 { 3 } else { 2 }
     }
+
+    fn draw_cards<C, S>(mut player: usize, cnt: usize, state: &S) -> Vec<(usize, Vec<C>)>
+    where
+        C: Card + Copy,
+        S: GameState + DeckState<Card = C> + TrumpState<Card = C>,
+    {
+        let player_count = state.get_player_count();
+        let deck_size = state.get_deck().len();
+
+        assert!(deck_size + 1 >= player_count * cnt);
+
+        let to_skip = if player_count * cnt > deck_size {
+            0
+        } else {
+            deck_size - player_count * cnt
+        };
+        let mut to_draw = state
+            .get_deck()
+            .iter()
+            .skip(to_skip)
+            .copied()
+            .collect::<Vec<_>>();
+
+        let mut drawn_cards = Vec::with_capacity(player_count);
+        for _ in 0..player_count {
+            let cards = (0..cnt)
+                .into_iter()
+                .map(|_| {
+                    to_draw
+                        .pop()
+                        .unwrap_or_else(|| *state.get_trump_card().unwrap())
+                })
+                .collect();
+
+            drawn_cards.push((player, cards));
+            player = get_next_player(player, player_count);
+        }
+
+        drawn_cards
+    }
 }
 
 impl<P, S> GameRules<S> for SchnapsenHandRules
@@ -71,7 +113,8 @@ where
         + CapturedCardsState<Card = SchnapsenCard>
         + DeclaredMarriageState<Suit = <SchnapsenCard as CommonCard>::Suit>,
     S: GameState<Player = P>
-        + TrickState<Card = SchnapsenCard, Player = P>
+        + HandState<HandId = HandId>
+        + TrickState<Card = SchnapsenCard>
         + TrumpState<Card = SchnapsenCard, Player = P>
         + DeckState<Card = SchnapsenCard>
         + ActiveMarriageState<Suit = Suit>
@@ -88,42 +131,46 @@ where
     fn start(state: &mut S, ctx: Self::Context) -> Self::StartResult {
         let Self::Context { dealer, rng_seed } = ctx;
 
-        // todo: reset hand state
+        let leader = get_next_player(dealer, state.get_player_count());
+        let rng_seed = derive_hand_seed(rng_seed, state.get_id());
 
-        state.shuffle(rng_seed);
-        let num_players = state.get_player_count();
+        let start_event = HandEvent::Started { leader };
+        let shuffle_event = GameEvent::DeckShuffled { seed: rng_seed };
 
-        // Deal 5 cards to each player
-        let mut hands = Vec::with_capacity(num_players);
-        for i in 0..num_players {
-            let player = (dealer + i + 1) % num_players;
-            let cards = state.draw_cards(5);
-            state.get_mut_players()[player].add_cards_to_hand(cards.clone());
-            hands.push((player, cards));
-        }
-
-        // Set trump card
-        let trump_card = state.draw_card().unwrap();
-        state.swap_trump_card(trump_card);
-
-        // Set current player
-        let leader = (dealer + 1) % num_players;
+        // Apply `HandEvent::Started`
+        // Set leader
         state.set_current_player_idx(Some(leader));
 
-        let mut events = vec![
-            HandEvent::Started {
-                dealer,
-                leader,
-                trump: trump_card,
-                rng_seed,
-            }
-            .into(),
-            GameEvent::CardsDealt { deals: hands },
-        ];
+        // Apply `GameEvent::DeckShuffled`
+        let mut rng = StdRng::seed_from_u64(rng_seed);
+        state.shuffle(&mut rng);
 
-        let ctx = TrickContext { leader };
-        let trick_events = SchnapsenTrickRules::start(state, ctx).events;
-        events.extend(trick_events);
+        // Get trump card
+        let trump_card = Self::draw_cards(0, 1, state)[0].1[0];
+        let trump_event = HandEvent::TrumpCardSet(trump_card);
+
+        // Apply `HandEvent::TrumpCardSet`
+        state.draw_card().unwrap();
+        state.swap_trump_card(trump_card);
+
+        // Deal 5 cards to each player
+        let hands = Self::draw_cards(leader, 5, state);
+        let deal_event = GameEvent::CardsDealt {
+            deals: hands.clone(),
+        };
+
+        // Apply `HandEvent::CardsDealt`
+        for (player, cards) in hands {
+            state.draw_cards(cards.len());
+            state.get_mut_players()[player].add_cards_to_hand(cards);
+        }
+
+        let events = vec![
+            start_event.into(),
+            shuffle_event,
+            trump_event.into(),
+            deal_event,
+        ];
 
         HandStartResult {
             outcome: (),
@@ -156,31 +203,45 @@ where
             _ => return Vec::new(),
         }
 
-        let mut moves = SchnapsenTrickRules::get_legal_moves(state, player)
+        if let Some(suit) = state.get_active_marriage() {
+            // Active marriage, must play either Q or K of matching suit
+            return state.get_players()[player]
+                .get_hand()
+                .into_iter()
+                .filter(|card| card.get_suit() == suit)
+                .filter(|card| {
+                    *card.get_rank() == SchnapsenValue::King
+                        || *card.get_rank() == SchnapsenValue::Queen
+                })
+                .map(|card| SchnapsenMove::Card(*card))
+                .collect();
+        }
+
+        let mut moves = SchnapsenTrickLogic::get_legal_moves(player, state)
             .into_iter()
-            .map(|TrickMove(card)| SchnapsenMove::Card(card))
+            .map(|card| SchnapsenMove::Card(card))
             .collect::<Vec<_>>();
 
-        if state.get_trick_cards().is_empty() && state.get_active_marriage().is_none() {
+        if state.get_trick_cards().is_empty() {
             let player_hand = state.get_players()[player].get_hand();
 
             // Check marriage
-            let active_marriage = state.get_active_marriage().is_some();
             player_hand.into_iter().for_each(|card| {
                 if card.rank == SchnapsenValue::Queen
-                    && !active_marriage
                     && player_hand.contains(&SchnapsenCard::new(card.suit, SchnapsenValue::King))
                 {
                     moves.push(SchnapsenMove::Marriage(card.suit));
-                } else if card.rank == SchnapsenValue::Jack
-                    && let Some(trump) = state.get_trump_card()
-                    && card.suit == trump.suit
-                {
-                    moves.push(SchnapsenMove::TrumpSwap);
                 }
             });
 
             if !state.is_closed() {
+                // Check trump swap
+                if let Some(trump) = state.get_trump_card()
+                    && player_hand.contains(&SchnapsenCard::new(trump.suit, SchnapsenValue::Jack))
+                {
+                    moves.push(SchnapsenMove::TrumpSwap);
+                }
+
                 moves.push(SchnapsenMove::CloseStock);
             }
         }
@@ -199,43 +260,55 @@ where
 
         match r#move {
             SchnapsenMove::Card(card) => {
-                let TrickPlayResult {
-                    outcome,
-                    mut events,
-                } = SchnapsenTrickRules::play_move(state, player, TrickMove(card)).unwrap(); // todo: unwrap ? is it actually safe to unwrap? Since move is legal? Probably still best to map err?
+                let mut events = vec![HandEvent::CardPlayed { player, card }.into()];
 
-                let outcome = match outcome {
-                    TrickOutcome::InProgress => HandOutcome::InProgress,
-                    TrickOutcome::Over {
-                        winner,
-                        trick,
-                        mut points,
-                    } => {
+                // Apply `HandEvent::CardPlayed`
+                state.get_mut_current_player().unwrap().remove_card(&card);
+                state.play_card(card);
+
+                if state.get_active_marriage().is_some() {
+                    events.push(HandEvent::ResetActiveMarriage.into());
+
+                    // Apply `HandEvent::ResetActiveMarriage`
+                    state.reset_active_marriage();
+                }
+
+                let outcome = match SchnapsenTrickLogic::get_winner(state) {
+                    Some(winner) => {
+                        let points_prev = state.get_players()[winner].get_points();
+                        let points = SchnapsenTrickLogic::calculate_score(state.get_trick_cards());
+                        events.push(HandEvent::TrickEnded { winner, points }.into());
+
+                        // Apply `HandEvent::TrickEnded`
+                        let trick = state.clear_trick();
+                        state.get_mut_players()[winner].add_points(points);
                         state.get_mut_players()[winner].add_captured_cards(trick);
 
-                        let player = &state.get_players()[winner];
-                        if player.get_points() == 0 && !player.get_marriages().is_empty() {
-                            let trump_suit = state.get_trump_suit();
-                            for marriage in player.get_marriages() {
-                                let marriage_points = eval_marriage(marriage, trump_suit);
-                                points += eval_marriage(marriage, trump_suit);
+                        if points_prev == 0 {
+                            let marriages: Vec<_> = state.get_players()[winner]
+                                .get_marriages()
+                                .iter()
+                                .copied()
+                                .collect();
+                            for marriage in marriages {
+                                let trump_suit = state.get_trump_suit();
+                                let marriage_points = eval_marriage(&marriage, trump_suit);
                                 events.push(
                                     HandEvent::MarriagePointsAwarded {
                                         player: winner,
-                                        suit: *marriage,
+                                        suit: marriage,
                                         points: marriage_points,
                                     }
                                     .into(),
                                 );
+
+                                // Apply `HandEvent::MarriagePointsAwarded`
+                                state.get_mut_players()[winner].add_points(marriage_points);
                             }
                         }
 
-                        state.get_mut_players()[winner].add_points(points);
-                        let points = Self::get_player_score(state, winner);
-
+                        let points = state.get_players()[winner].get_points();
                         if points >= WIN_CONDITION {
-                            state.set_current_player_idx(None);
-
                             let points = match state.get_closed_state() {
                                 Some(closed_stock) => {
                                     if winner == closed_stock.player {
@@ -251,7 +324,10 @@ where
 
                             events.push(HandEvent::Ended { winner, points }.into());
 
-                            HandOutcome::Over { winner, points } // todo: points
+                            // Apply `HandEvent::Ended`
+                            state.set_current_player_idx(None);
+
+                            HandOutcome::Over { winner, points }
                         } else if Self::is_hand_over(state) {
                             let (winner, points) = match state.get_closed_state() {
                                 Some(closed_stock) => {
@@ -259,61 +335,78 @@ where
                                         closed_stock.player,
                                         state.get_player_count(),
                                     );
+
                                     let points = Self::calculate_closed_stock_points(
                                         closed_stock.opponent_points,
                                     );
+
                                     (winner, points)
                                 }
                                 None => (winner, Self::calculate_points_for_winner(winner, state)),
                             };
 
-                            state.set_current_player_idx(None);
                             events.push(HandEvent::Ended { winner, points }.into());
 
-                            HandOutcome::Over { winner, points: 0 } // todo: points
+                            // Apply `HandEvent::Ended`
+                            state.set_current_player_idx(None);
+
+                            HandOutcome::Over { winner, points }
                         } else {
-                            let ctx = TrickContext { leader: winner };
-                            let start_trick_events = SchnapsenTrickRules::start(state, ctx).events;
+                            let player_event = GameEvent::PlayerToMove(winner);
+
+                            // Apply `GameEvent::PlayerToMove`
+                            state.set_current_player_idx(Some(winner));
 
                             if !state.get_deck().is_empty() && !state.is_closed() {
-                                let player_count = state.get_player_count();
-                                let mut drawn_cards = Vec::with_capacity(player_count);
-                                for _ in 0..player_count {
-                                    let card = state.draw_card().or_else(|| state.take_trump_card()).expect("safe: either deck is not empty or trump card is not `None`");
-                                    state.get_mut_current_player().expect("safe: current player starts as `winner` and is changed to next each iteration")
-                                        .add_card_to_hand(card);
+                                let deals = Self::draw_cards(winner, 1, state);
 
-                                    drawn_cards.push((
-                                        state.get_current_player_idx().unwrap(),
-                                        vec![card],
-                                    ));
-                                    SchnapsenHandRules::next_player(state);
+                                events.push(GameEvent::CardsDealt {
+                                    deals: deals.clone(),
+                                });
+
+                                // Apply `GameEvent::CardsDealt`
+                                for (player, cards) in deals {
+                                    let draw_count = if state.get_deck().len() < cards.len() {
+                                        state.take_trump_card();
+                                        cards.len() - state.get_deck().len()
+                                    } else {
+                                        cards.len()
+                                    };
+                                    state.draw_cards(draw_count);
+                                    state.get_mut_players()[player].add_cards_to_hand(cards);
                                 }
-
-                                events.push(GameEvent::CardsDealt { deals: drawn_cards });
                             }
 
-                            events.extend(start_trick_events);
+                            events.push(player_event);
 
                             HandOutcome::InProgress
                         }
+                    }
+                    None => {
+                        let next_player = get_next_player(player, state.get_player_count());
+                        events.push(GameEvent::PlayerToMove(next_player));
+
+                        // Apply `GameEvent::PlayerToMove`
+                        state.set_current_player_idx(Some(next_player));
+
+                        HandOutcome::InProgress
                     }
                 };
 
                 Ok(HandPlayResult { outcome, events })
             }
             SchnapsenMove::Marriage(suit) => {
-                state.set_active_marriage(suit);
                 let trump_suit = *state.get_trump_suit();
+                let mut events = vec![HandEvent::MarriageDeclared { player, suit }.into()];
+
+                // Apply `HandEvent::MarriageDeclared`
+                state.set_active_marriage(suit);
 
                 let cur_player = state.get_mut_current_player().unwrap();
                 cur_player.add_marriage(suit);
 
-                let mut events = vec![HandEvent::MarriageDeclared { player, suit }.into()];
-
                 if cur_player.get_points() > 0 {
                     let points = eval_marriage(&suit, &trump_suit);
-                    cur_player.add_points(points);
                     events.push(
                         HandEvent::MarriagePointsAwarded {
                             player,
@@ -322,8 +415,12 @@ where
                         }
                         .into(),
                     );
+
+                    // Apply `HandEvent::MarriagePointsAwarded`
+                    cur_player.add_points(points);
                 }
 
+                // todo: same as when card is played
                 let points = cur_player.get_points();
                 let outcome = if points >= WIN_CONDITION {
                     state.set_current_player_idx(None);

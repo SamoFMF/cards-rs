@@ -1,9 +1,8 @@
 use crate::card::Card;
 use crate::card::common::CommonCard;
 use crate::state::game::GameState;
-use rand::SeedableRng;
+use rand::Rng;
 use rand::prelude::SliceRandom;
-use rand::rngs::StdRng;
 
 pub trait CapturedCardsState {
     type Card: Card;
@@ -41,10 +40,8 @@ pub trait DeckState {
         cards
     }
 
-    // todo: use rng seed
-    fn shuffle(&mut self, rng_seed: u64) {
-        let mut rng = StdRng::seed_from_u64(rng_seed);
-        DeckState::get_mut_deck(self).shuffle(&mut rng);
+    fn shuffle<R: Rng>(&mut self, rng: &mut R) {
+        DeckState::get_mut_deck(self).shuffle(rng);
     }
 }
 
@@ -68,13 +65,32 @@ pub trait CloseStockState: GameState {
     fn close_stock(&mut self, state: Self::ClosedStockState);
 }
 
-pub trait TrickState: GameState {
+pub trait TrickState {
     type Card: CommonCard;
 
     fn get_trick_cards(&self) -> &[Self::Card];
     fn play_card(&mut self, card: Self::Card);
     fn clear_trick(&mut self) -> Vec<Self::Card>;
     fn reset(&mut self);
+}
+
+pub trait PointsState {
+    type Points;
+
+    fn get_points(&self, player: usize) -> Self::Points;
+    fn add_points(&mut self, player: usize, points: Self::Points);
+    fn set_points(&mut self, player: usize, points: Self::Points);
+}
+
+pub trait RoundState {
+    type Hand;
+    type HandId;
+
+    fn get_dealer(&self) -> usize;
+    fn set_dealer(&mut self, dealer: usize);
+    fn new_hand(&mut self) -> Self::HandId;
+    fn get_hand(&self) -> &Self::Hand;
+    fn get_mut_hand(&mut self) -> &mut Self::Hand;
 }
 
 pub trait DeclaredMarriageState {

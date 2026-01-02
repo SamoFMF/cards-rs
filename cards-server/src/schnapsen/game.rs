@@ -2,14 +2,14 @@ use crate::schnapsen::event::SchnapsenClientEvent;
 use cards_core::PlayerId;
 use cards_core::audience::Audience;
 use cards_core::game::{Game, GameMetadata};
+use cards_game::card::common::Suit;
 use cards_game::engine::GameEngine;
-use cards_game_schnapsen::common::card::SchnapsenCard;
+use cards_game_schnapsen::common::card::{SchnapsenCard, SchnapsenValue};
 use cards_game_schnapsen::common::event::GameEvent;
 use cards_game_schnapsen::common::r#move::SchnapsenMove;
 use cards_game_schnapsen::engine::SchnapsenEngine;
 use cards_game_schnapsen::hand::event::HandEvent;
 use cards_game_schnapsen::round::event::RoundEvent;
-use cards_game_schnapsen::trick::event::TrickEvent;
 use std::convert::Infallible;
 use tracing::debug;
 use uuid::Uuid;
@@ -39,10 +39,6 @@ impl SchnapsenGame {
         event: GameEvent<SchnapsenCard>,
     ) -> Vec<(Audience, SchnapsenClientEvent<SchnapsenCard>)> {
         match event {
-            GameEvent::Trick(event) => self
-                .map_trick_event(event)
-                .map(|event| vec![event])
-                .unwrap_or_default(),
             GameEvent::Hand(event) => vec![self.map_hand_event(event)],
             GameEvent::Round(event) => vec![self.map_round_event(event)],
             GameEvent::PlayerToMove(player) => {
@@ -56,44 +52,23 @@ impl SchnapsenGame {
         }
     }
 
-    fn map_trick_event(
-        &self,
-        event: TrickEvent<SchnapsenCard>,
-    ) -> Option<(Audience, SchnapsenClientEvent<SchnapsenCard>)> {
-        let event = match event {
-            TrickEvent::Started { leader } => (
-                Audience::Everyone,
-                SchnapsenClientEvent::TrickStarted {
-                    leader: self.players[leader],
-                },
-            ),
-            TrickEvent::CardPlayed { player, card } => (
-                Audience::Everyone,
-                SchnapsenClientEvent::CardPlayed {
-                    player: self.players[player],
-                    card,
-                },
-            ),
-            TrickEvent::Ended { winner } => (
-                Audience::Everyone,
-                SchnapsenClientEvent::TrickEnded {
-                    winner: self.players[winner],
-                },
-            ),
-            _ => return None,
-        };
-
-        Some(event)
-    }
-
     fn map_hand_event(
         &self,
         event: HandEvent<SchnapsenCard>,
     ) -> (Audience, SchnapsenClientEvent<SchnapsenCard>) {
         let event = match event {
-            HandEvent::Started { leader, trump, .. } => SchnapsenClientEvent::HandStarted {
+            HandEvent::Started { leader } => SchnapsenClientEvent::HandStarted {
                 leader: self.players[leader],
-                trump,
+                trump: SchnapsenCard::new(Suit::Clubs, SchnapsenValue::Queen), // todo: get trump - merge multiple events
+            },
+            HandEvent::TrumpCardSet(_) => todo!("This must be merged with `HandEvent::Started`"),
+            HandEvent::CardPlayed { player, card } => SchnapsenClientEvent::CardPlayed {
+                player: self.players[player],
+                card,
+            },
+            HandEvent::TrickEnded { winner, points } => SchnapsenClientEvent::TrickEnded {
+                winner: self.players[winner],
+                points,
             },
             HandEvent::TrickPointsAwarded { player, points } => {
                 SchnapsenClientEvent::TrickPointsAwarded {
@@ -106,6 +81,9 @@ impl SchnapsenGame {
                     player: self.players[player],
                     suit,
                 }
+            }
+            HandEvent::ResetActiveMarriage => {
+                todo!("`HandEvent::ResetActiveMarriage` should be skipped")
             }
             HandEvent::MarriagePointsAwarded {
                 player,
@@ -138,6 +116,7 @@ impl SchnapsenGame {
     ) -> (Audience, SchnapsenClientEvent<SchnapsenCard>) {
         let event = match event {
             RoundEvent::Started { round } => SchnapsenClientEvent::RoundStarted { round },
+            RoundEvent::HandCreated => todo!("`RoundEvent::HandCreated` should be skipped"),
             RoundEvent::HandPointsAwarded { player, points } => {
                 SchnapsenClientEvent::HandPointsAwarded {
                     player: self.players[player],

@@ -18,11 +18,9 @@ pub enum SchnapsenClientEvent<C: CommonCard> {
     // endregion
 
     // region:trick
-    TrickStarted {
-        leader: PlayerId,
-    },
     TrickEnded {
         winner: PlayerId,
+        points: C::Score,
     },
     // endregion
 

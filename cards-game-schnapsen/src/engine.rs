@@ -1,17 +1,15 @@
 use crate::common::card::SchnapsenCard;
 use crate::common::event::GameEvent;
 use crate::common::r#move::SchnapsenMove;
-use crate::hand::context::HandContext;
-use crate::hand::rules::SchnapsenHandRules;
-use crate::state::SchnapsenState;
+use crate::round::context::RoundContext;
+use crate::round::rules::SchnapsenRoundRules;
+use crate::round::state::SchnapsenRoundState;
 use cards_game::engine::GameEngine;
 use cards_game::rules::GameRules;
-use cards_game::state::game::GameState;
 use rand::RngCore;
 
 pub struct SchnapsenEngine {
-    state: SchnapsenState<SchnapsenCard>,
-    dealer: usize,
+    state: SchnapsenRoundState<SchnapsenCard, 2>,
 }
 
 impl GameEngine for SchnapsenEngine {
@@ -22,25 +20,17 @@ impl GameEngine for SchnapsenEngine {
 
     fn create() -> Self {
         Self {
-            state: SchnapsenState::new(0, 2),
-            dealer: 0,
+            state: SchnapsenRoundState::new(rand::rng().next_u64()),
         }
     }
 
     fn start(&mut self) -> Vec<Self::Event> {
-        let ctx = HandContext {
-            dealer: self.dealer,
-            rng_seed: rand::rng().next_u64(),
-        };
-
-        self.dealer += 1;
-        self.dealer %= self.state.get_player_count();
-
-        SchnapsenHandRules::start(&mut self.state, ctx).events
+        let ctx = RoundContext { id: 0 };
+        SchnapsenRoundRules::start(&mut self.state, ctx).events
     }
 
     fn apply_move(&mut self, player: usize, mv: Self::Move) -> Vec<Self::Event> {
-        SchnapsenHandRules::play_move(&mut self.state, player, mv)
+        SchnapsenRoundRules::play_move(&mut self.state, player, mv)
             .map(|res| res.events)
             .unwrap_or_default()
     }
@@ -50,6 +40,6 @@ impl GameEngine for SchnapsenEngine {
     }
 
     fn is_over(&self) -> bool {
-        SchnapsenHandRules::is_game_over(&self.state)
+        SchnapsenRoundRules::is_game_over(&self.state)
     }
 }

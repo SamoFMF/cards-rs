@@ -5,7 +5,8 @@ use cards_game::state::common::{
 use cards_game::state::game::GameState;
 use cards_game::state::player::PlayerState;
 use cards_game_schnapsen::common::card::{SchnapsenCard, SchnapsenValue};
-use cards_game_schnapsen::state::{SchnapsenClosedStock, SchnapsenState};
+use cards_game_schnapsen::hand::state::SchnapsenHandState;
+use cards_game_schnapsen::state::SchnapsenClosedStock;
 
 pub enum SetTrump<C: CommonCard> {
     Card(C),
@@ -61,8 +62,11 @@ impl GameStateOptions {
     }
 }
 
-pub fn setup_game_state(options: GameStateOptions) -> SchnapsenState<SchnapsenCard> {
-    let mut state = SchnapsenState::new(options.starting_player, options.num_players);
+pub fn setup_game_state(options: GameStateOptions) -> SchnapsenHandState<SchnapsenCard> {
+    // let mut state = SchnapsenState::new(options.starting_player, options.num_players, 0);
+    let mut state = SchnapsenHandState::new(0, options.num_players);
+
+    state.set_current_player_idx(Some(options.starting_player));
 
     if let Some(deck) = options.deck {
         *DeckState::get_mut_deck(&mut state) = deck;
@@ -100,7 +104,7 @@ pub fn setup_game_state(options: GameStateOptions) -> SchnapsenState<SchnapsenCa
 }
 
 pub fn add_current_player_cards(
-    state: &mut SchnapsenState<SchnapsenCard>,
+    state: &mut SchnapsenHandState<SchnapsenCard>,
     hand: Vec<SchnapsenCard>,
 ) {
     let player = GameState::get_mut_current_player(state).unwrap();

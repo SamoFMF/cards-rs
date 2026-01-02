@@ -1,6 +1,5 @@
 use crate::hand::event::HandEvent;
 use crate::round::event::RoundEvent;
-use crate::trick::event::TrickEvent;
 use cards_game::card::common::CommonCard;
 use std::fmt::Debug;
 
@@ -11,7 +10,6 @@ where
     C::Score: Debug,
     C::Suit: Debug,
 {
-    Trick(TrickEvent<C>),
     Hand(HandEvent<C>),
     Round(RoundEvent),
 
@@ -23,17 +21,6 @@ where
     // region:engine
     DeckShuffled { seed: u64 },
     // endregion
-}
-
-impl<C> From<TrickEvent<C>> for GameEvent<C>
-where
-    C: CommonCard,
-    C::Score: Debug,
-    C::Suit: Debug,
-{
-    fn from(event: TrickEvent<C>) -> Self {
-        Self::Trick(event)
-    }
 }
 
 impl<C> From<HandEvent<C>> for GameEvent<C>

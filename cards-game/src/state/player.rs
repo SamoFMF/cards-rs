@@ -22,9 +22,12 @@ pub trait PlayerState {
             .map(|index| self.get_mut_hand().swap_remove(index))
     }
 
+    // todo: remove (replace with PointsState)
     fn get_points(&self) -> <Self::Card as Card>::Score;
 
+    // todo: remove
     fn add_points(&mut self, points: <Self::Card as Card>::Score);
 
+    // todo: remove
     fn sub_points(&mut self, points: <Self::Card as Card>::Score);
 }

@@ -21,12 +21,19 @@ impl SchnapsenCard {
 
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[derive(Copy, Clone, Debug, PartialEq)]
+#[repr(u8)]
 pub enum SchnapsenValue {
     Jack = 2,
     Queen = 3,
     King = 4,
     Ten = 10,
     Ace = 11,
+}
+
+impl From<SchnapsenValue> for u8 {
+    fn from(value: SchnapsenValue) -> Self {
+        value as u8
+    }
 }
 
 impl Card for SchnapsenCard {

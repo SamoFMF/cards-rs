@@ -4,10 +4,16 @@ use cards_game::card::common::CommonCard;
 #[derive(Debug)]
 pub enum HandEvent<C: CommonCard> {
     Started {
-        dealer: usize,
         leader: usize,
-        trump: C,
-        rng_seed: u64,
+    },
+    TrumpCardSet(C),
+    CardPlayed {
+        player: usize,
+        card: C,
+    },
+    TrickEnded {
+        winner: usize,
+        points: C::Score,
     },
     TrickPointsAwarded {
         player: usize,
@@ -17,6 +23,7 @@ pub enum HandEvent<C: CommonCard> {
         player: usize,
         suit: C::Suit,
     },
+    ResetActiveMarriage,
     MarriagePointsAwarded {
         player: usize,
         suit: C::Suit,

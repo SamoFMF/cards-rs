@@ -6,7 +6,6 @@ use cards_game_schnapsen::common::event::GameEvent;
 use cards_game_schnapsen::hand::context::HandContext;
 use cards_game_schnapsen::hand::event::HandEvent;
 use cards_game_schnapsen::hand::rules::SchnapsenHandRules;
-use cards_game_schnapsen::trick::event::TrickEvent;
 
 mod common;
 
@@ -15,10 +14,8 @@ fn test_start() {
     let mut state = setup_game_state(GameStateOptions::new(0, 2));
 
     let dealer = 0;
-    let ctx = HandContext {
-        dealer,
-        rng_seed: 0,
-    };
+    let rng_seed = 0;
+    let ctx = HandContext { dealer, rng_seed };
 
     let events = SchnapsenHandRules::start(&mut state, ctx).events;
     assert_eq!(9, state.get_deck().len()); // 20 - player hands - trump card
@@ -42,12 +39,12 @@ fn test_start() {
         events[0],
         GameEvent::Hand(HandEvent::Started { .. })
     ));
-    assert!(matches!(events[1], GameEvent::CardsDealt { .. }));
+    assert!(matches!(events[1], GameEvent::DeckShuffled { .. }));
     assert!(matches!(
         events[2],
-        GameEvent::Trick(TrickEvent::Started { leader: _ })
+        GameEvent::Hand(HandEvent::TrumpCardSet(_))
     ));
-    assert!(matches!(events[3], GameEvent::PlayerToMove(_)));
+    assert!(matches!(events[3], GameEvent::CardsDealt { .. }));
 }
 
 mod get_player_score {
@@ -139,11 +136,125 @@ mod get_player_score {
     }
 }
 
+mod get_legal_moves {
+    use super::*;
+    use crate::common::{SetTrump, add_current_player_cards};
+    use cards_game::card::common::Suit;
+    use cards_game_schnapsen::common::card::{SchnapsenCard, SchnapsenValue};
+    use cards_game_schnapsen::common::r#move::SchnapsenMove;
+    use cards_game_schnapsen::state::SchnapsenClosedStock;
+
+    #[test]
+    fn test_active_marriage() {
+        let current_player = 0;
+        let options = GameStateOptions::new(current_player, 2)
+            .with_trump(SetTrump::Suit(Suit::Clubs))
+            .with_active_marriage(Suit::Hearts);
+        let mut state = setup_game_state(options);
+
+        let hand = vec![
+            SchnapsenCard::new(Suit::Hearts, SchnapsenValue::Queen),
+            SchnapsenCard::new(Suit::Hearts, SchnapsenValue::Jack),
+            SchnapsenCard::new(Suit::Hearts, SchnapsenValue::King),
+            SchnapsenCard::new(Suit::Diamonds, SchnapsenValue::Queen),
+            SchnapsenCard::new(Suit::Diamonds, SchnapsenValue::King),
+        ];
+        add_current_player_cards(&mut state, hand.clone());
+
+        let moves = SchnapsenHandRules::get_legal_moves(&state, current_player);
+        assert_eq!(2, moves.len());
+        assert!(moves.contains(&SchnapsenMove::Card(hand[0])));
+        assert!(moves.contains(&SchnapsenMove::Card(hand[2])));
+    }
+
+    #[test]
+    fn test_empty_trick() {
+        let current_player = 0;
+        let options = GameStateOptions::new(current_player, 2).with_trump(SetTrump::Card(
+            SchnapsenCard::new(Suit::Clubs, SchnapsenValue::Queen),
+        ));
+        let mut state = setup_game_state(options);
+
+        let hand = vec![
+            SchnapsenCard::new(Suit::Hearts, SchnapsenValue::Queen),
+            SchnapsenCard::new(Suit::Hearts, SchnapsenValue::King),
+            SchnapsenCard::new(Suit::Clubs, SchnapsenValue::Jack),
+        ];
+        add_current_player_cards(&mut state, hand.clone());
+
+        let moves = SchnapsenHandRules::get_legal_moves(&state, current_player);
+        assert_eq!(6, moves.len());
+        assert!(moves.contains(&SchnapsenMove::Card(hand[0])));
+        assert!(moves.contains(&SchnapsenMove::Card(hand[1])));
+        assert!(moves.contains(&SchnapsenMove::Card(hand[2])));
+        assert!(moves.contains(&SchnapsenMove::Marriage(Suit::Hearts)));
+        assert!(moves.contains(&SchnapsenMove::TrumpSwap));
+        assert!(moves.contains(&SchnapsenMove::CloseStock));
+    }
+
+    #[test]
+    fn test_empty_trick_closed_stock() {
+        let current_player = 0;
+        let options = GameStateOptions::new(current_player, 2)
+            .with_trump(SetTrump::Card(SchnapsenCard::new(
+                Suit::Clubs,
+                SchnapsenValue::Queen,
+            )))
+            .with_closed_stock(SchnapsenClosedStock {
+                player: current_player,
+                opponent_points: 0,
+            });
+        let mut state = setup_game_state(options);
+
+        let hand = vec![
+            SchnapsenCard::new(Suit::Hearts, SchnapsenValue::Queen),
+            SchnapsenCard::new(Suit::Hearts, SchnapsenValue::King),
+            SchnapsenCard::new(Suit::Clubs, SchnapsenValue::Jack),
+        ];
+        add_current_player_cards(&mut state, hand.clone());
+
+        let moves = SchnapsenHandRules::get_legal_moves(&state, current_player);
+        assert_eq!(4, moves.len());
+        assert!(moves.contains(&SchnapsenMove::Card(hand[0])));
+        assert!(moves.contains(&SchnapsenMove::Card(hand[1])));
+        assert!(moves.contains(&SchnapsenMove::Card(hand[2])));
+        assert!(moves.contains(&SchnapsenMove::Marriage(Suit::Hearts)));
+    }
+
+    #[test]
+    fn test_active_trick() {
+        let current_player = 0;
+        let options = GameStateOptions::new(current_player, 2)
+            .with_trump(SetTrump::Card(SchnapsenCard::new(
+                Suit::Clubs,
+                SchnapsenValue::Queen,
+            )))
+            .with_trick(vec![SchnapsenCard::new(
+                Suit::Diamonds,
+                SchnapsenValue::Queen,
+            )]);
+        let mut state = setup_game_state(options);
+
+        let hand = vec![
+            SchnapsenCard::new(Suit::Hearts, SchnapsenValue::Queen),
+            SchnapsenCard::new(Suit::Hearts, SchnapsenValue::King),
+            SchnapsenCard::new(Suit::Clubs, SchnapsenValue::Jack),
+        ];
+        add_current_player_cards(&mut state, hand.clone());
+
+        let moves = SchnapsenHandRules::get_legal_moves(&state, current_player);
+        assert_eq!(3, moves.len());
+        assert!(moves.contains(&SchnapsenMove::Card(hand[0])));
+        assert!(moves.contains(&SchnapsenMove::Card(hand[1])));
+        assert!(moves.contains(&SchnapsenMove::Card(hand[2])));
+    }
+}
+
 mod play_move {
     use super::*;
     use crate::common::{SetTrump, add_current_player_cards};
     use cards_game::card::common::Suit;
-    use cards_game::state::common::{ActiveMarriageState, DeclaredMarriageState};
+    use cards_game::state::common::{ActiveMarriageState, DeclaredMarriageState, TrickState};
     use cards_game::state::player::PlayerState;
     use cards_game_schnapsen::common::card::{SchnapsenCard, SchnapsenValue};
     use cards_game_schnapsen::common::event::GameEvent;
@@ -151,7 +262,6 @@ mod play_move {
     use cards_game_schnapsen::hand::event::HandEvent;
     use cards_game_schnapsen::hand::result::{HandOutcome, HandPlayResult};
     use cards_game_schnapsen::state::SchnapsenClosedStock;
-    use cards_game_schnapsen::trick::event::TrickEvent;
 
     #[test]
     fn test_empty_trick_play_card() {
@@ -168,8 +278,154 @@ mod play_move {
 
         // Events
         assert_eq!(2, events.len());
-        assert!(matches!(events[0], GameEvent::Trick(_)));
+        assert!(matches!(
+            events[0],
+            GameEvent::Hand(HandEvent::CardPlayed { .. })
+        ));
         assert!(matches!(events[1], GameEvent::PlayerToMove(_)));
+    }
+
+    #[test]
+    fn test_empty_trick_active_marriage_queen() {
+        let player = 0;
+        let suit = Suit::Diamonds;
+        let options = GameStateOptions::new(player, 2).with_active_marriage(suit);
+        let mut state = setup_game_state(options);
+
+        let hand = vec![
+            SchnapsenCard::new(suit, SchnapsenValue::Queen),
+            SchnapsenCard::new(suit, SchnapsenValue::King),
+        ];
+        add_current_player_cards(&mut state, hand.clone());
+
+        let HandPlayResult { outcome, events } =
+            SchnapsenHandRules::play_move(&mut state, player, SchnapsenMove::Card(hand[0]))
+                .unwrap();
+        assert!(matches!(outcome, HandOutcome::InProgress));
+        assert!(state.get_active_marriage().is_none());
+        assert_eq!(Some(player + 1), state.get_current_player_idx());
+
+        // Events
+        assert_eq!(3, events.len());
+        assert!(matches!(
+            events[0],
+            GameEvent::Hand(HandEvent::CardPlayed { .. })
+        ));
+        assert!(matches!(
+            events[1],
+            GameEvent::Hand(HandEvent::ResetActiveMarriage)
+        ));
+        assert!(matches!(events[2], GameEvent::PlayerToMove(_)));
+    }
+
+    #[test]
+    fn test_empty_trick_active_marriage_king() {
+        let player = 0;
+        let suit = Suit::Diamonds;
+        let options = GameStateOptions::new(player, 2).with_active_marriage(suit);
+        let mut state = setup_game_state(options);
+
+        let hand = vec![
+            SchnapsenCard::new(suit, SchnapsenValue::Queen),
+            SchnapsenCard::new(suit, SchnapsenValue::King),
+        ];
+        add_current_player_cards(&mut state, hand.clone());
+
+        let HandPlayResult { outcome, events } =
+            SchnapsenHandRules::play_move(&mut state, player, SchnapsenMove::Card(hand[1]))
+                .unwrap();
+        assert!(matches!(outcome, HandOutcome::InProgress));
+        assert!(state.get_active_marriage().is_none());
+        assert_eq!(Some(player + 1), state.get_current_player_idx());
+
+        // Events
+        assert_eq!(3, events.len());
+        assert!(matches!(
+            events[0],
+            GameEvent::Hand(HandEvent::CardPlayed { .. })
+        ));
+        assert!(matches!(
+            events[1],
+            GameEvent::Hand(HandEvent::ResetActiveMarriage)
+        ));
+        assert!(matches!(events[2], GameEvent::PlayerToMove(_)));
+    }
+
+    #[test]
+    #[should_panic]
+    fn test_empty_trick_active_marriage_other() {
+        let player = 0;
+        let suit = Suit::Diamonds;
+        let options = GameStateOptions::new(player, 2).with_active_marriage(suit);
+        let mut state = setup_game_state(options);
+
+        let hand = vec![
+            SchnapsenCard::new(suit, SchnapsenValue::Queen),
+            SchnapsenCard::new(suit, SchnapsenValue::King),
+            SchnapsenCard::new(suit, SchnapsenValue::Ace),
+        ];
+        add_current_player_cards(&mut state, hand.clone());
+
+        SchnapsenHandRules::play_move(&mut state, player, SchnapsenMove::Card(hand[2])).unwrap();
+    }
+
+    #[test]
+    fn test_active_trick_continue() {
+        let player = 0;
+        let options = GameStateOptions::new(player, 3)
+            .with_trump(SetTrump::Suit(Suit::Clubs))
+            .with_trick(vec![SchnapsenCard::new(Suit::Spades, SchnapsenValue::Ace)]);
+        let mut state = setup_game_state(options);
+        assert_eq!(1, state.get_trick_cards().len());
+
+        let card = SchnapsenCard::new(Suit::Clubs, SchnapsenValue::Queen);
+        add_current_player_cards(&mut state, vec![card]);
+
+        let HandPlayResult { outcome, events } =
+            SchnapsenHandRules::play_move(&mut state, player, SchnapsenMove::Card(card)).unwrap();
+        assert!(matches!(outcome, HandOutcome::InProgress));
+        assert_eq!(2, state.get_trick_cards().len());
+
+        // Events
+        assert_eq!(2, events.len());
+        assert!(matches!(
+            events[0],
+            GameEvent::Hand(HandEvent::CardPlayed { .. })
+        ));
+        assert!(matches!(events[1], GameEvent::PlayerToMove(_)));
+    }
+
+    #[test]
+    fn test_active_trick_over() {
+        let player = 0;
+        let options = GameStateOptions::new(player, 2)
+            .with_trump(SetTrump::Suit(Suit::Clubs))
+            .with_trick(vec![SchnapsenCard::new(Suit::Spades, SchnapsenValue::Ace)]);
+        let mut state = setup_game_state(options);
+        assert_eq!(1, state.get_trick_cards().len());
+
+        let card = SchnapsenCard::new(Suit::Clubs, SchnapsenValue::Queen);
+        add_current_player_cards(&mut state, vec![card]);
+
+        let HandPlayResult { outcome, events } =
+            SchnapsenHandRules::play_move(&mut state, player, SchnapsenMove::Card(card)).unwrap();
+        assert!(matches!(outcome, HandOutcome::Over { .. }));
+        assert!(state.get_trick_cards().is_empty());
+
+        // Events
+        assert_eq!(3, events.len());
+        assert!(matches!(
+            events[0],
+            GameEvent::Hand(HandEvent::CardPlayed { .. })
+        ));
+        assert!(matches!(
+            events[1],
+            GameEvent::Hand(HandEvent::TrickEnded { .. })
+        ));
+        assert!(matches!(
+            events[2],
+            GameEvent::Hand(HandEvent::Ended { .. })
+        ));
     }
 
     #[test]
@@ -377,20 +633,16 @@ mod play_move {
         );
 
         // Events
-        assert_eq!(4, events.len());
+        assert_eq!(3, events.len());
         assert!(matches!(
             events[0],
-            GameEvent::Trick(TrickEvent::CardPlayed { .. })
+            GameEvent::Hand(HandEvent::CardPlayed { .. })
         ));
         assert!(matches!(
             events[1],
-            GameEvent::Trick(TrickEvent::Ended { .. })
+            GameEvent::Hand(HandEvent::TrickEnded { .. })
         ));
-        assert!(matches!(
-            events[2],
-            GameEvent::Trick(TrickEvent::Started { .. })
-        ));
-        assert!(matches!(events[3], GameEvent::PlayerToMove(_)));
+        assert!(matches!(events[2], GameEvent::PlayerToMove(_)));
     }
 
     #[test]
@@ -458,21 +710,17 @@ mod play_move {
         );
 
         // Events
-        assert_eq!(5, events.len());
+        assert_eq!(4, events.len());
         assert!(matches!(
             events[0],
-            GameEvent::Trick(TrickEvent::CardPlayed { .. })
+            GameEvent::Hand(HandEvent::CardPlayed { .. })
         ));
         assert!(matches!(
             events[1],
-            GameEvent::Trick(TrickEvent::Ended { .. })
+            GameEvent::Hand(HandEvent::TrickEnded { .. })
         ));
         assert!(matches!(events[2], GameEvent::CardsDealt { .. }));
-        assert!(matches!(
-            events[3],
-            GameEvent::Trick(TrickEvent::Started { .. })
-        ));
-        assert!(matches!(events[4], GameEvent::PlayerToMove(_)));
+        assert!(matches!(events[3], GameEvent::PlayerToMove(_)));
     }
 
     #[test]
@@ -493,8 +741,7 @@ mod play_move {
             card,
         ]);
         players[1].add_cards_to_hand(vec![SchnapsenCard::new(Suit::Clubs, SchnapsenValue::Ace)]);
-        players[1].add_marriage(Suit::Diamonds);
-        players[1].add_marriage(Suit::Clubs);
+        players[1].add_points(65);
 
         let HandPlayResult { outcome, events } =
             SchnapsenHandRules::play_move(&mut state, player, SchnapsenMove::Card(card)).unwrap();
@@ -515,25 +762,17 @@ mod play_move {
         );
 
         // Events
-        assert_eq!(5, events.len());
+        assert_eq!(3, events.len());
         assert!(matches!(
             events[0],
-            GameEvent::Trick(TrickEvent::CardPlayed { .. })
+            GameEvent::Hand(HandEvent::CardPlayed { .. })
         ));
         assert!(matches!(
             events[1],
-            GameEvent::Trick(TrickEvent::Ended { .. })
+            GameEvent::Hand(HandEvent::TrickEnded { .. })
         ));
         assert!(matches!(
             events[2],
-            GameEvent::Hand(HandEvent::MarriagePointsAwarded { .. })
-        ));
-        assert!(matches!(
-            events[3],
-            GameEvent::Hand(HandEvent::MarriagePointsAwarded { .. })
-        ));
-        assert!(matches!(
-            events[4],
             GameEvent::Hand(HandEvent::Ended { .. })
         ));
     }
@@ -575,11 +814,11 @@ mod play_move {
         assert_eq!(3, events.len());
         assert!(matches!(
             events[0],
-            GameEvent::Trick(TrickEvent::CardPlayed { .. })
+            GameEvent::Hand(HandEvent::CardPlayed { .. })
         ));
         assert!(matches!(
             events[1],
-            GameEvent::Trick(TrickEvent::Ended { .. })
+            GameEvent::Hand(HandEvent::TrickEnded { .. })
         ));
         assert!(matches!(
             events[2],
@@ -693,11 +932,11 @@ mod play_move {
             assert_eq!(3, events.len());
             assert!(matches!(
                 events[0],
-                GameEvent::Trick(TrickEvent::CardPlayed { .. })
+                GameEvent::Hand(HandEvent::CardPlayed { .. })
             ));
             assert!(matches!(
                 events[1],
-                GameEvent::Trick(TrickEvent::Ended { .. })
+                GameEvent::Hand(HandEvent::TrickEnded { .. })
             ));
             assert!(matches!(
                 events[2],
@@ -747,11 +986,11 @@ mod play_move {
             assert_eq!(3, events.len());
             assert!(matches!(
                 events[0],
-                GameEvent::Trick(TrickEvent::CardPlayed { .. })
+                GameEvent::Hand(HandEvent::CardPlayed { .. })
             ));
             assert!(matches!(
                 events[1],
-                GameEvent::Trick(TrickEvent::Ended { .. })
+                GameEvent::Hand(HandEvent::TrickEnded { .. })
             ));
             assert!(matches!(
                 events[2],

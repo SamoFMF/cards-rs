@@ -1,6 +1,6 @@
 use cards_game::card::Card;
 use cards_game::card::common::Suit;
-use cards_game::state::common::{CapturedCardsState, DeclaredMarriageState};
+use cards_game::state::common::{CapturedCardsState, DeclaredMarriageState, PointsState};
 use cards_game::state::player::PlayerState;
 
 #[derive(Clone)]
@@ -9,6 +9,7 @@ pub struct SchnapsenPlayer<C: Card> {
     pub tricks: Vec<C>,
     pub marriages: Vec<Suit>,
     pub points: C::Score,
+    pub round_points: u8,
 }
 
 impl<C: Card> SchnapsenPlayer<C> {
@@ -18,6 +19,7 @@ impl<C: Card> SchnapsenPlayer<C> {
             tricks: vec![],
             marriages: vec![],
             points: C::Score::default(),
+            round_points: 0,
         }
     }
 
@@ -28,6 +30,7 @@ impl<C: Card> SchnapsenPlayer<C> {
             tricks,
             marriages,
             points: score,
+            round_points: 0,
         }
     }
 }
@@ -39,6 +42,7 @@ impl<C: Card> Default for SchnapsenPlayer<C> {
             tricks: vec![],
             marriages: vec![],
             points: C::Score::default(),
+            round_points: 0,
         }
     }
 }
@@ -64,6 +68,22 @@ impl<C: Card> PlayerState for SchnapsenPlayer<C> {
 
     fn sub_points(&mut self, _points: <Self::Card as Card>::Score) {
         unimplemented!("Functionality not supported");
+    }
+}
+
+impl<C: Card> PointsState for SchnapsenPlayer<C> {
+    type Points = u8;
+
+    fn get_points(&self, _player: usize) -> Self::Points {
+        self.round_points
+    }
+
+    fn add_points(&mut self, _player: usize, points: Self::Points) {
+        self.round_points += points;
+    }
+
+    fn set_points(&mut self, _player: usize, points: Self::Points) {
+        self.round_points = points;
     }
 }
 

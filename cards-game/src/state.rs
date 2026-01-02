@@ -27,21 +27,19 @@ pub trait State {
     }
 }
 
-/// Game State with Player Hand
-pub trait HandState: State {
-    fn get_hands(&self) -> &[Vec<Self::Card>];
+/// RNG State
+pub trait RngState {
+    fn get_seed(&self) -> u64;
+}
 
-    fn get_mut_hands(&mut self) -> &mut [Vec<Self::Card>];
+/// Hand State
+pub trait HandState {
+    type HandId;
+    type Player;
 
-    fn get_current_player_hand(&self) -> &[Self::Card] {
-        let player = self.get_current_player();
-        &self.get_hands()[player]
-    }
-
-    fn get_mut_current_player_hand(&mut self) -> &mut Vec<Self::Card> {
-        let player = self.get_current_player();
-        &mut self.get_mut_hands()[player]
-    }
+    fn get_id(&self) -> Self::HandId;
+    fn get_player(&self, player: usize) -> &Self::Player;
+    fn get_mut_player(&mut self, player: usize) -> &mut Self::Player;
 }
 
 /// Game State with Card Deck
