@@ -1,6 +1,7 @@
 use crate::card::Card;
 
 pub mod common;
+pub mod event;
 pub mod game;
 pub mod player;
 

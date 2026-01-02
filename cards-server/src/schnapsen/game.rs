@@ -41,14 +41,6 @@ impl SchnapsenGame {
         match event {
             GameEvent::Hand(event) => vec![self.map_hand_event(event)],
             GameEvent::Round(event) => vec![self.map_round_event(event)],
-            GameEvent::PlayerToMove(player) => {
-                vec![(
-                    Audience::Everyone,
-                    SchnapsenClientEvent::PlayerToMove(self.players[player]),
-                )]
-            }
-            GameEvent::CardsDealt { deals } => self.map_dealt_cards(deals),
-            GameEvent::DeckShuffled { .. } => vec![],
         }
     }
 
@@ -62,6 +54,15 @@ impl SchnapsenGame {
                 trump: SchnapsenCard::new(Suit::Clubs, SchnapsenValue::Queen), // todo: get trump - merge multiple events
             },
             HandEvent::TrumpCardSet(_) => todo!("This must be merged with `HandEvent::Started`"),
+            HandEvent::DeckShuffled { .. } => {
+                todo!("This must be merged with `HandEvent::Started`")
+            }
+            HandEvent::CardsDealt { .. } => {
+                todo!("`HandEvent::CardsDealt` not yet implemented. Use `map_dealt_cards`.")
+            }
+            HandEvent::PlayerToMove(player) => {
+                SchnapsenClientEvent::PlayerToMove(self.players[player])
+            }
             HandEvent::CardPlayed { player, card } => SchnapsenClientEvent::CardPlayed {
                 player: self.players[player],
                 card,
@@ -70,12 +71,6 @@ impl SchnapsenGame {
                 winner: self.players[winner],
                 points,
             },
-            HandEvent::TrickPointsAwarded { player, points } => {
-                SchnapsenClientEvent::TrickPointsAwarded {
-                    player: self.players[player],
-                    points,
-                }
-            }
             HandEvent::MarriageDeclared { player, suit } => {
                 SchnapsenClientEvent::MarriageDeclared {
                     player: self.players[player],
@@ -94,12 +89,15 @@ impl SchnapsenGame {
                 suit,
                 points,
             },
-            HandEvent::SwappedTrump { player, trump } => SchnapsenClientEvent::SwappedTrump {
+            HandEvent::SwappedTrump {
+                player,
+                card: trump,
+            } => SchnapsenClientEvent::SwappedTrump {
                 player: self.players[player],
                 trump,
             },
-            HandEvent::ClosedStock { player, .. } => SchnapsenClientEvent::StockClosed {
-                player: self.players[player],
+            HandEvent::ClosedStock(closed_stock) => SchnapsenClientEvent::StockClosed {
+                player: self.players[closed_stock.player],
             },
             HandEvent::Ended { winner, points } => SchnapsenClientEvent::HandEnded {
                 winner: self.players[winner],

@@ -2,7 +2,6 @@ use crate::common::{GameStateOptions, setup_game_state};
 use cards_game::rules::GameRules;
 use cards_game::state::common::{DeckState, TrumpState};
 use cards_game::state::game::GameState;
-use cards_game_schnapsen::common::event::GameEvent;
 use cards_game_schnapsen::hand::context::HandContext;
 use cards_game_schnapsen::hand::event::HandEvent;
 use cards_game_schnapsen::hand::rules::SchnapsenHandRules;
@@ -35,16 +34,10 @@ fn test_start() {
 
     // Events
     assert_eq!(4, events.len());
-    assert!(matches!(
-        events[0],
-        GameEvent::Hand(HandEvent::Started { .. })
-    ));
-    assert!(matches!(events[1], GameEvent::DeckShuffled { .. }));
-    assert!(matches!(
-        events[2],
-        GameEvent::Hand(HandEvent::TrumpCardSet(_))
-    ));
-    assert!(matches!(events[3], GameEvent::CardsDealt { .. }));
+    assert!(matches!(events[0], HandEvent::Started { .. }));
+    assert!(matches!(events[1], HandEvent::DeckShuffled { .. }));
+    assert!(matches!(events[2], HandEvent::TrumpCardSet(_)));
+    assert!(matches!(events[3], HandEvent::CardsDealt { .. }));
 }
 
 mod get_player_score {
@@ -257,7 +250,6 @@ mod play_move {
     use cards_game::state::common::{ActiveMarriageState, DeclaredMarriageState, TrickState};
     use cards_game::state::player::PlayerState;
     use cards_game_schnapsen::common::card::{SchnapsenCard, SchnapsenValue};
-    use cards_game_schnapsen::common::event::GameEvent;
     use cards_game_schnapsen::common::r#move::SchnapsenMove;
     use cards_game_schnapsen::hand::event::HandEvent;
     use cards_game_schnapsen::hand::result::{HandOutcome, HandPlayResult};
@@ -278,11 +270,8 @@ mod play_move {
 
         // Events
         assert_eq!(2, events.len());
-        assert!(matches!(
-            events[0],
-            GameEvent::Hand(HandEvent::CardPlayed { .. })
-        ));
-        assert!(matches!(events[1], GameEvent::PlayerToMove(_)));
+        assert!(matches!(events[0], HandEvent::CardPlayed { .. }));
+        assert!(matches!(events[1], HandEvent::PlayerToMove(_)));
     }
 
     #[test]
@@ -307,15 +296,9 @@ mod play_move {
 
         // Events
         assert_eq!(3, events.len());
-        assert!(matches!(
-            events[0],
-            GameEvent::Hand(HandEvent::CardPlayed { .. })
-        ));
-        assert!(matches!(
-            events[1],
-            GameEvent::Hand(HandEvent::ResetActiveMarriage)
-        ));
-        assert!(matches!(events[2], GameEvent::PlayerToMove(_)));
+        assert!(matches!(events[0], HandEvent::CardPlayed { .. }));
+        assert!(matches!(events[1], HandEvent::ResetActiveMarriage));
+        assert!(matches!(events[2], HandEvent::PlayerToMove(_)));
     }
 
     #[test]
@@ -340,15 +323,9 @@ mod play_move {
 
         // Events
         assert_eq!(3, events.len());
-        assert!(matches!(
-            events[0],
-            GameEvent::Hand(HandEvent::CardPlayed { .. })
-        ));
-        assert!(matches!(
-            events[1],
-            GameEvent::Hand(HandEvent::ResetActiveMarriage)
-        ));
-        assert!(matches!(events[2], GameEvent::PlayerToMove(_)));
+        assert!(matches!(events[0], HandEvent::CardPlayed { .. }));
+        assert!(matches!(events[1], HandEvent::ResetActiveMarriage));
+        assert!(matches!(events[2], HandEvent::PlayerToMove(_)));
     }
 
     #[test]
@@ -388,11 +365,8 @@ mod play_move {
 
         // Events
         assert_eq!(2, events.len());
-        assert!(matches!(
-            events[0],
-            GameEvent::Hand(HandEvent::CardPlayed { .. })
-        ));
-        assert!(matches!(events[1], GameEvent::PlayerToMove(_)));
+        assert!(matches!(events[0], HandEvent::CardPlayed { .. }));
+        assert!(matches!(events[1], HandEvent::PlayerToMove(_)));
     }
 
     #[test]
@@ -414,18 +388,9 @@ mod play_move {
 
         // Events
         assert_eq!(3, events.len());
-        assert!(matches!(
-            events[0],
-            GameEvent::Hand(HandEvent::CardPlayed { .. })
-        ));
-        assert!(matches!(
-            events[1],
-            GameEvent::Hand(HandEvent::TrickEnded { .. })
-        ));
-        assert!(matches!(
-            events[2],
-            GameEvent::Hand(HandEvent::Ended { .. })
-        ));
+        assert!(matches!(events[0], HandEvent::CardPlayed { .. }));
+        assert!(matches!(events[1], HandEvent::TrickEnded { .. }));
+        assert!(matches!(events[2], HandEvent::Ended { .. }));
     }
 
     #[test]
@@ -440,10 +405,7 @@ mod play_move {
 
         // Events
         assert_eq!(1, events.len());
-        assert!(matches!(
-            events[0],
-            GameEvent::Hand(HandEvent::ClosedStock { .. })
-        ));
+        assert!(matches!(events[0], HandEvent::ClosedStock { .. }));
     }
 
     #[test]
@@ -466,10 +428,7 @@ mod play_move {
 
         // Events
         assert_eq!(1, events.len());
-        assert!(matches!(
-            events[0],
-            GameEvent::Hand(HandEvent::SwappedTrump { .. })
-        ));
+        assert!(matches!(events[0], HandEvent::SwappedTrump { .. }));
     }
 
     #[test]
@@ -494,10 +453,7 @@ mod play_move {
 
         // Events
         assert_eq!(1, events.len());
-        assert!(matches!(
-            events[0],
-            GameEvent::Hand(HandEvent::MarriageDeclared { .. })
-        ));
+        assert!(matches!(events[0], HandEvent::MarriageDeclared { .. }));
     }
 
     #[test]
@@ -531,14 +487,8 @@ mod play_move {
 
         // Events
         assert_eq!(2, events.len());
-        assert!(matches!(
-            events[0],
-            GameEvent::Hand(HandEvent::MarriageDeclared { .. })
-        ));
-        assert!(matches!(
-            events[1],
-            GameEvent::Hand(HandEvent::MarriagePointsAwarded { .. })
-        ));
+        assert!(matches!(events[0], HandEvent::MarriageDeclared { .. }));
+        assert!(matches!(events[1], HandEvent::MarriagePointsAwarded { .. }));
     }
 
     #[test]
@@ -572,18 +522,9 @@ mod play_move {
 
         // Events
         assert_eq!(3, events.len());
-        assert!(matches!(
-            events[0],
-            GameEvent::Hand(HandEvent::MarriageDeclared { .. })
-        ));
-        assert!(matches!(
-            events[1],
-            GameEvent::Hand(HandEvent::MarriagePointsAwarded { .. })
-        ));
-        assert!(matches!(
-            events[2],
-            GameEvent::Hand(HandEvent::Ended { .. })
-        ));
+        assert!(matches!(events[0], HandEvent::MarriageDeclared { .. }));
+        assert!(matches!(events[1], HandEvent::MarriagePointsAwarded { .. }));
+        assert!(matches!(events[2], HandEvent::Ended { .. }));
     }
 
     #[test]
@@ -634,15 +575,9 @@ mod play_move {
 
         // Events
         assert_eq!(3, events.len());
-        assert!(matches!(
-            events[0],
-            GameEvent::Hand(HandEvent::CardPlayed { .. })
-        ));
-        assert!(matches!(
-            events[1],
-            GameEvent::Hand(HandEvent::TrickEnded { .. })
-        ));
-        assert!(matches!(events[2], GameEvent::PlayerToMove(_)));
+        assert!(matches!(events[0], HandEvent::CardPlayed { .. }));
+        assert!(matches!(events[1], HandEvent::TrickEnded { .. }));
+        assert!(matches!(events[2], HandEvent::PlayerToMove(_)));
     }
 
     #[test]
@@ -711,16 +646,10 @@ mod play_move {
 
         // Events
         assert_eq!(4, events.len());
-        assert!(matches!(
-            events[0],
-            GameEvent::Hand(HandEvent::CardPlayed { .. })
-        ));
-        assert!(matches!(
-            events[1],
-            GameEvent::Hand(HandEvent::TrickEnded { .. })
-        ));
-        assert!(matches!(events[2], GameEvent::CardsDealt { .. }));
-        assert!(matches!(events[3], GameEvent::PlayerToMove(_)));
+        assert!(matches!(events[0], HandEvent::CardPlayed { .. }));
+        assert!(matches!(events[1], HandEvent::TrickEnded { .. }));
+        assert!(matches!(events[2], HandEvent::CardsDealt { .. }));
+        assert!(matches!(events[3], HandEvent::PlayerToMove(_)));
     }
 
     #[test]
@@ -763,18 +692,9 @@ mod play_move {
 
         // Events
         assert_eq!(3, events.len());
-        assert!(matches!(
-            events[0],
-            GameEvent::Hand(HandEvent::CardPlayed { .. })
-        ));
-        assert!(matches!(
-            events[1],
-            GameEvent::Hand(HandEvent::TrickEnded { .. })
-        ));
-        assert!(matches!(
-            events[2],
-            GameEvent::Hand(HandEvent::Ended { .. })
-        ));
+        assert!(matches!(events[0], HandEvent::CardPlayed { .. }));
+        assert!(matches!(events[1], HandEvent::TrickEnded { .. }));
+        assert!(matches!(events[2], HandEvent::Ended { .. }));
     }
 
     #[test]
@@ -812,18 +732,9 @@ mod play_move {
 
         // Events
         assert_eq!(3, events.len());
-        assert!(matches!(
-            events[0],
-            GameEvent::Hand(HandEvent::CardPlayed { .. })
-        ));
-        assert!(matches!(
-            events[1],
-            GameEvent::Hand(HandEvent::TrickEnded { .. })
-        ));
-        assert!(matches!(
-            events[2],
-            GameEvent::Hand(HandEvent::Ended { .. })
-        ));
+        assert!(matches!(events[0], HandEvent::CardPlayed { .. }));
+        assert!(matches!(events[1], HandEvent::TrickEnded { .. }));
+        assert!(matches!(events[2], HandEvent::Ended { .. }));
     }
 
     #[test]
@@ -851,10 +762,7 @@ mod play_move {
 
         // Events
         assert_eq!(1, events.len());
-        assert!(matches!(
-            events[0],
-            GameEvent::Hand(HandEvent::SwappedTrump { .. })
-        ));
+        assert!(matches!(events[0], HandEvent::SwappedTrump { .. }));
     }
 
     #[test]
@@ -881,10 +789,7 @@ mod play_move {
 
         // Events
         assert_eq!(1, events.len());
-        assert!(matches!(
-            events[0],
-            GameEvent::Hand(HandEvent::MarriageDeclared { .. })
-        ));
+        assert!(matches!(events[0], HandEvent::MarriageDeclared { .. }));
     }
 
     mod trick_over_win_last_trick_closed_stock {
@@ -930,18 +835,9 @@ mod play_move {
 
             // Events
             assert_eq!(3, events.len());
-            assert!(matches!(
-                events[0],
-                GameEvent::Hand(HandEvent::CardPlayed { .. })
-            ));
-            assert!(matches!(
-                events[1],
-                GameEvent::Hand(HandEvent::TrickEnded { .. })
-            ));
-            assert!(matches!(
-                events[2],
-                GameEvent::Hand(HandEvent::Ended { .. })
-            ));
+            assert!(matches!(events[0], HandEvent::CardPlayed { .. }));
+            assert!(matches!(events[1], HandEvent::TrickEnded { .. }));
+            assert!(matches!(events[2], HandEvent::Ended { .. }));
         }
 
         #[test]
@@ -984,18 +880,9 @@ mod play_move {
 
             // Events
             assert_eq!(3, events.len());
-            assert!(matches!(
-                events[0],
-                GameEvent::Hand(HandEvent::CardPlayed { .. })
-            ));
-            assert!(matches!(
-                events[1],
-                GameEvent::Hand(HandEvent::TrickEnded { .. })
-            ));
-            assert!(matches!(
-                events[2],
-                GameEvent::Hand(HandEvent::Ended { .. })
-            ));
+            assert!(matches!(events[0], HandEvent::CardPlayed { .. }));
+            assert!(matches!(events[1], HandEvent::TrickEnded { .. }));
+            assert!(matches!(events[2], HandEvent::Ended { .. }));
         }
     }
 }

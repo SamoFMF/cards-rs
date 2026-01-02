@@ -7,16 +7,19 @@ pub enum HandEvent<C: CommonCard> {
         leader: usize,
     },
     TrumpCardSet(C),
+    DeckShuffled {
+        seed: u64,
+    },
+    CardsDealt {
+        deals: Vec<(usize, Vec<C>)>,
+    },
+    PlayerToMove(usize),
     CardPlayed {
         player: usize,
         card: C,
     },
     TrickEnded {
         winner: usize,
-        points: C::Score,
-    },
-    TrickPointsAwarded {
-        player: usize,
         points: C::Score,
     },
     MarriageDeclared {
@@ -31,12 +34,9 @@ pub enum HandEvent<C: CommonCard> {
     },
     SwappedTrump {
         player: usize,
-        trump: C,
+        card: C,
     },
-    ClosedStock {
-        player: usize,
-        close_state: SchnapsenClosedStock,
-    },
+    ClosedStock(SchnapsenClosedStock),
     Ended {
         winner: usize,
         points: u8,

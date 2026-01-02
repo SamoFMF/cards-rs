@@ -1,10 +1,12 @@
 use crate::hand::HandId;
 use crate::hand::state::SchnapsenHandState;
+use crate::round::event::RoundEvent;
 use crate::state::player::SchnapsenPlayer;
 use cards_game::card::common::CommonCard;
 use cards_game::deck::Deck;
 use cards_game::state::RngState;
 use cards_game::state::common::{PointsState, RoundState};
+use cards_game::state::event::ApplyEvent;
 use cards_game::state::game::GameState;
 
 pub struct SchnapsenRoundState<C: CommonCard, const N: usize> {
@@ -113,6 +115,25 @@ impl<C: CommonCard, const N: usize> RngState for SchnapsenRoundState<C, N> {
     }
 }
 
+impl<C: CommonCard + Deck, const N: usize> ApplyEvent<RoundEvent> for SchnapsenRoundState<C, N> {
+    fn apply_event(&mut self, event: &RoundEvent) {
+        match event {
+            RoundEvent::Started { .. } => {
+                // todo: does this belong here?
+            }
+            RoundEvent::HandCreated => {
+                self.new_hand();
+            }
+            RoundEvent::HandPointsAwarded { player, points } => {
+                self.add_points(*player, *points);
+            }
+            RoundEvent::Ended { .. } => {
+                // todo: does this belong here?
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -215,9 +236,76 @@ mod tests {
         fn test_rng_seed() {
             let rng_seed = 123;
 
-            let mut state: SchnapsenRoundState<SchnapsenCard, 2> =
-                SchnapsenRoundState::new(rng_seed);
+            let state: SchnapsenRoundState<SchnapsenCard, 2> = SchnapsenRoundState::new(rng_seed);
             assert_eq!(rng_seed, state.get_seed());
+        }
+    }
+
+    mod apply_event {
+        use super::*;
+        use crate::common::card::SchnapsenCard;
+        use cards_game::state::HandState;
+
+        #[test]
+        fn test_started() {
+            let mut state: SchnapsenRoundState<SchnapsenCard, 2> = SchnapsenRoundState::new(123);
+            let event = RoundEvent::Started { round: 0 };
+            state.apply_event(&event);
+
+            // No changes
+        }
+
+        #[test]
+        fn test_hand_created() {
+            let mut state: SchnapsenRoundState<SchnapsenCard, 2> = SchnapsenRoundState::new(123);
+
+            let prev_hand_id = state.hand.get_id();
+            let prev_cnt = state.hand_counter;
+
+            let event = RoundEvent::HandCreated;
+            state.apply_event(&event);
+
+            let hand_id = state.hand.get_id();
+            let cnt = state.hand_counter;
+
+            assert_ne!(prev_hand_id, hand_id);
+            assert_ne!(prev_cnt, cnt);
+        }
+
+        #[test]
+        fn test_hand_points_awarded() {
+            let mut state: SchnapsenRoundState<SchnapsenCard, 2> = SchnapsenRoundState::new(123);
+            assert_eq!([0, 0], state.points);
+
+            let event = RoundEvent::HandPointsAwarded {
+                player: 0,
+                points: 2,
+            };
+            state.apply_event(&event);
+            assert_eq!([2, 0], state.points);
+
+            let event = RoundEvent::HandPointsAwarded {
+                player: 1,
+                points: 1,
+            };
+            state.apply_event(&event);
+            assert_eq!([2, 1], state.points);
+
+            let event = RoundEvent::HandPointsAwarded {
+                player: 0,
+                points: 3,
+            };
+            state.apply_event(&event);
+            assert_eq!([5, 1], state.points);
+        }
+
+        #[test]
+        fn test_ended() {
+            let mut state: SchnapsenRoundState<SchnapsenCard, 2> = SchnapsenRoundState::new(123);
+            let event = RoundEvent::Ended { winner: 0 };
+            state.apply_event(&event);
+
+            // No changes
         }
     }
 }

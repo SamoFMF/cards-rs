@@ -12,15 +12,6 @@ where
 {
     Hand(HandEvent<C>),
     Round(RoundEvent),
-
-    // region:flow
-    PlayerToMove(usize),
-    CardsDealt { deals: Vec<(usize, Vec<C>)> },
-    // endregion
-
-    // region:engine
-    DeckShuffled { seed: u64 },
-    // endregion
 }
 
 impl<C> From<HandEvent<C>> for GameEvent<C>
