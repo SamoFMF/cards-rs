@@ -1,5 +1,5 @@
 use crate::PlayerId;
-use crate::audience::Audience;
+use crate::audience::{Audience, TargetedEvent};
 use crate::game::{Game, GameMetadata};
 
 #[derive(Copy, Clone, Debug)]
@@ -25,7 +25,7 @@ impl Game for PrintGame {
     fn start(
         &mut self,
         players: Vec<PlayerId>,
-    ) -> Result<Vec<(Audience, Self::Event)>, Self::Error> {
+    ) -> Result<Vec<TargetedEvent<Self::Event>>, Self::Error> {
         self.0 = players.len();
         println!("Game started");
         Ok(vec![])
@@ -35,9 +35,12 @@ impl Game for PrintGame {
         &mut self,
         player: PlayerId,
         mv: Self::Move,
-    ) -> Result<Vec<(Audience, Self::Event)>, Self::Error> {
+    ) -> Result<Vec<TargetedEvent<Self::Event>>, Self::Error> {
         println!("Player {player:?} played move {mv}");
-        Ok(vec![(Audience::Everyone, mv)])
+        Ok(vec![TargetedEvent {
+            audience: Audience::Everyone,
+            event: mv,
+        }])
     }
 
     fn get_state(&self) -> Self::State {

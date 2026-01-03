@@ -187,9 +187,6 @@ where
 {
     fn apply_event(&mut self, event: &HandEvent<C>) {
         match event {
-            HandEvent::Started { leader } => {
-                self.set_current_player_idx(Some(*leader));
-            }
             HandEvent::TrumpCardSet(trump_card) => {
                 self.draw_card().unwrap();
                 self.swap_trump_card(*trump_card);
@@ -476,17 +473,6 @@ mod tests {
     mod apply_event {
         use super::*;
         use crate::common::card::{SchnapsenCard, SchnapsenValue};
-
-        #[test]
-        fn test_started() {
-            let mut state: SchnapsenHandState<SchnapsenCard> = SchnapsenHandState::new(123, 2);
-            assert!(state.current_player.is_none());
-
-            let leader = 1;
-            let event = HandEvent::Started { leader };
-            state.apply_event(&event);
-            assert_eq!(Some(leader), state.current_player);
-        }
 
         #[test]
         fn test_trump_card_set() {

@@ -3,7 +3,7 @@ use crate::room::event_broadcaster::EventBroadcaster;
 use crate::room::model::command::{GameCommand, RoomCommand};
 use crate::room::model::event::RoomEvent;
 use crate::server::state::AppState;
-use cards_core::audience::Audience;
+use cards_core::audience::TargetedEvent;
 use cards_core::game::Game;
 use cards_core::room::Room;
 use cards_protocol::message::ServerMessage;
@@ -152,7 +152,7 @@ impl<R: Room> RoomActor<R, R::Game> {
         self.state.lobby.event_tx.send(event).await.unwrap();
     }
 
-    fn broadcast_events(&self, events: Vec<(Audience, <R::Game as Game>::Event)>) {
+    fn broadcast_events(&self, events: Vec<TargetedEvent<<R::Game as Game>::Event>>) {
         let broadcaster = EventBroadcaster::new(&self.topic, Arc::clone(&self.state));
         broadcaster.broadcast(events);
     }

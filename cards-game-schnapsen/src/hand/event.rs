@@ -3,9 +3,6 @@ use cards_game::card::common::CommonCard;
 
 #[derive(Debug)]
 pub enum HandEvent<C: CommonCard> {
-    Started {
-        leader: usize,
-    },
     TrumpCardSet(C),
     DeckShuffled {
         seed: u64,

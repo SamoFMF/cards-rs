@@ -133,9 +133,7 @@ where
         let leader = get_next_player(dealer, state.get_player_count());
         let rng_seed = derive_hand_seed(rng_seed, state.get_id());
 
-        let start_event = HandEvent::Started { leader };
-        state.apply_event(&start_event);
-
+        // Shuffle deck
         let shuffle_event = HandEvent::DeckShuffled { seed: rng_seed };
         state.apply_event(&shuffle_event);
 
@@ -151,7 +149,11 @@ where
         };
         state.apply_event(&deal_event);
 
-        let events = vec![start_event, shuffle_event, trump_event, deal_event];
+        // Set leader as current player
+        let player_event = HandEvent::PlayerToMove(leader);
+        state.apply_event(&player_event);
+
+        let events = vec![shuffle_event, trump_event, deal_event, player_event];
 
         HandStartResult {
             outcome: (),

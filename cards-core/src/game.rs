@@ -1,7 +1,7 @@
 pub mod print;
 
 use crate::PlayerId;
-use crate::audience::Audience;
+use crate::audience::TargetedEvent;
 use serde::{Deserialize, Serialize};
 use std::error::Error;
 use std::fmt::Debug;
@@ -24,12 +24,12 @@ pub trait Game: Send + Sync + 'static {
     fn start(
         &mut self,
         players: Vec<PlayerId>,
-    ) -> Result<Vec<(Audience, Self::Event)>, Self::Error>;
+    ) -> Result<Vec<TargetedEvent<Self::Event>>, Self::Error>;
     fn apply_move(
         &mut self,
         player: PlayerId,
         mv: Self::Move,
-    ) -> Result<Vec<(Audience, Self::Event)>, Self::Error>; // todo: this currently works even if the game has not yet started
+    ) -> Result<Vec<TargetedEvent<Self::Event>>, Self::Error>; // todo: this currently works even if the game has not yet started
     fn get_state(&self) -> Self::State; // todo: make this optional? And return None if game has not yet started? Or maybe apply this logic at the RoomActor level?
     fn is_over(&self) -> bool;
 }

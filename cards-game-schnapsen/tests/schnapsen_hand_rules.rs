@@ -34,10 +34,10 @@ fn test_start() {
 
     // Events
     assert_eq!(4, events.len());
-    assert!(matches!(events[0], HandEvent::Started { .. }));
-    assert!(matches!(events[1], HandEvent::DeckShuffled { .. }));
-    assert!(matches!(events[2], HandEvent::TrumpCardSet(_)));
-    assert!(matches!(events[3], HandEvent::CardsDealt { .. }));
+    assert!(matches!(events[0], HandEvent::DeckShuffled { .. }));
+    assert!(matches!(events[1], HandEvent::TrumpCardSet(_)));
+    assert!(matches!(events[2], HandEvent::CardsDealt { .. }));
+    assert!(matches!(events[3], HandEvent::PlayerToMove(_)));
 }
 
 mod get_player_score {

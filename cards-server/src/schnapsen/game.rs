@@ -1,15 +1,14 @@
-use crate::schnapsen::event::SchnapsenClientEvent;
+use crate::schnapsen::event::SchnapsenViewEvent;
+use crate::schnapsen::projector::SchnapsenViewProjector;
 use cards_core::PlayerId;
-use cards_core::audience::Audience;
+use cards_core::audience::TargetedEvent;
 use cards_core::game::{Game, GameMetadata};
-use cards_game::card::common::Suit;
 use cards_game::engine::GameEngine;
-use cards_game_schnapsen::common::card::{SchnapsenCard, SchnapsenValue};
+use cards_game::projector::EventProjector;
+use cards_game_schnapsen::common::card::SchnapsenCard;
 use cards_game_schnapsen::common::event::GameEvent;
 use cards_game_schnapsen::common::r#move::SchnapsenMove;
 use cards_game_schnapsen::engine::SchnapsenEngine;
-use cards_game_schnapsen::hand::event::HandEvent;
-use cards_game_schnapsen::round::event::RoundEvent;
 use std::convert::Infallible;
 use tracing::debug;
 use uuid::Uuid;
@@ -24,130 +23,16 @@ pub struct SchnapsenGame {
 impl SchnapsenGame {
     fn map_events(
         &self,
-        events: Vec<GameEvent<SchnapsenCard>>,
-    ) -> Vec<(Audience, SchnapsenClientEvent<SchnapsenCard>)> {
-        let mut client_events = Vec::with_capacity(events.len());
-        for event in events {
-            client_events.extend(self.map_event(event));
-        }
-
-        client_events
-    }
-
-    fn map_event(
-        &self,
-        event: GameEvent<SchnapsenCard>,
-    ) -> Vec<(Audience, SchnapsenClientEvent<SchnapsenCard>)> {
-        match event {
-            GameEvent::Hand(event) => vec![self.map_hand_event(event)],
-            GameEvent::Round(event) => vec![self.map_round_event(event)],
-        }
-    }
-
-    fn map_hand_event(
-        &self,
-        event: HandEvent<SchnapsenCard>,
-    ) -> (Audience, SchnapsenClientEvent<SchnapsenCard>) {
-        let event = match event {
-            HandEvent::Started { leader } => SchnapsenClientEvent::HandStarted {
-                leader: self.players[leader],
-                trump: SchnapsenCard::new(Suit::Clubs, SchnapsenValue::Queen), // todo: get trump - merge multiple events
-            },
-            HandEvent::TrumpCardSet(_) => todo!("This must be merged with `HandEvent::Started`"),
-            HandEvent::DeckShuffled { .. } => {
-                todo!("This must be merged with `HandEvent::Started`")
-            }
-            HandEvent::CardsDealt { .. } => {
-                todo!("`HandEvent::CardsDealt` not yet implemented. Use `map_dealt_cards`.")
-            }
-            HandEvent::PlayerToMove(player) => {
-                SchnapsenClientEvent::PlayerToMove(self.players[player])
-            }
-            HandEvent::CardPlayed { player, card } => SchnapsenClientEvent::CardPlayed {
-                player: self.players[player],
-                card,
-            },
-            HandEvent::TrickEnded { winner, points } => SchnapsenClientEvent::TrickEnded {
-                winner: self.players[winner],
-                points,
-            },
-            HandEvent::MarriageDeclared { player, suit } => {
-                SchnapsenClientEvent::MarriageDeclared {
-                    player: self.players[player],
-                    suit,
-                }
-            }
-            HandEvent::ResetActiveMarriage => {
-                todo!("`HandEvent::ResetActiveMarriage` should be skipped")
-            }
-            HandEvent::MarriagePointsAwarded {
-                player,
-                suit,
-                points,
-            } => SchnapsenClientEvent::MarriagePointsAwarded {
-                player: self.players[player],
-                suit,
-                points,
-            },
-            HandEvent::SwappedTrump {
-                player,
-                card: trump,
-            } => SchnapsenClientEvent::SwappedTrump {
-                player: self.players[player],
-                trump,
-            },
-            HandEvent::ClosedStock(closed_stock) => SchnapsenClientEvent::StockClosed {
-                player: self.players[closed_stock.player],
-            },
-            HandEvent::Ended { winner, points } => SchnapsenClientEvent::HandEnded {
-                winner: self.players[winner],
-                points,
-            },
-        };
-
-        (Audience::Everyone, event)
-    }
-
-    fn map_round_event(
-        &self,
-        event: RoundEvent,
-    ) -> (Audience, SchnapsenClientEvent<SchnapsenCard>) {
-        let event = match event {
-            RoundEvent::Started { round } => SchnapsenClientEvent::RoundStarted { round },
-            RoundEvent::HandCreated => todo!("`RoundEvent::HandCreated` should be skipped"),
-            RoundEvent::HandPointsAwarded { player, points } => {
-                SchnapsenClientEvent::HandPointsAwarded {
-                    player: self.players[player],
-                    points,
-                }
-            }
-            RoundEvent::Ended { winner } => SchnapsenClientEvent::RoundEnded {
-                winner: self.players[winner],
-            },
-        };
-
-        (Audience::Everyone, event)
-    }
-
-    fn map_dealt_cards(
-        &self,
-        deals: Vec<(usize, Vec<SchnapsenCard>)>,
-    ) -> Vec<(Audience, SchnapsenClientEvent<SchnapsenCard>)> {
-        deals
-            .into_iter()
-            .map(|(player, cards)| {
-                (
-                    Audience::Player(self.players[player]),
-                    SchnapsenClientEvent::DrawCards(cards),
-                )
-            })
-            .collect()
+        events: &[GameEvent<SchnapsenCard>],
+    ) -> Vec<TargetedEvent<SchnapsenViewEvent<SchnapsenCard>>> {
+        let projector = SchnapsenViewProjector::new(&self.players);
+        projector.project(events)
     }
 }
 
 impl Game for SchnapsenGame {
     type Move = SchnapsenMove<SchnapsenCard>;
-    type Event = SchnapsenClientEvent<SchnapsenCard>;
+    type Event = SchnapsenViewEvent<SchnapsenCard>;
     type State = ();
     type Error = Infallible;
 
@@ -170,19 +55,19 @@ impl Game for SchnapsenGame {
     fn start(
         &mut self,
         players: Vec<PlayerId>,
-    ) -> Result<Vec<(Audience, Self::Event)>, Self::Error> {
+    ) -> Result<Vec<TargetedEvent<Self::Event>>, Self::Error> {
         self.players = players.clone();
         self.is_active = true;
 
         let events = self.engine.start();
-        Ok(self.map_events(events))
+        Ok(self.map_events(&events))
     }
 
     fn apply_move(
         &mut self,
         player: PlayerId,
         mv: Self::Move,
-    ) -> Result<Vec<(Audience, Self::Event)>, Self::Error> {
+    ) -> Result<Vec<TargetedEvent<Self::Event>>, Self::Error> {
         if !self.is_active {
             todo!()
         }
@@ -191,7 +76,7 @@ impl Game for SchnapsenGame {
             Some(player) => {
                 let events = self.engine.apply_move(player, mv);
                 debug!(?self.id, ?events, "Applied move");
-                Ok(self.map_events(events))
+                Ok(self.map_events(&events))
             }
             None => todo!(),
         }

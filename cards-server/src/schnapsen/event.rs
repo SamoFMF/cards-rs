@@ -4,7 +4,7 @@ use serde::Serialize;
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(tag = "type", content = "data")]
-pub enum SchnapsenClientEvent<C: CommonCard> {
+pub enum SchnapsenViewEvent<C: CommonCard> {
     // region:flow
     PlayerToMove(PlayerId),
     // endregion
@@ -25,10 +25,8 @@ pub enum SchnapsenClientEvent<C: CommonCard> {
     // endregion
 
     // region:hand
-    HandStarted {
-        leader: PlayerId,
-        trump: C,
-    },
+    HandStarted,
+    TrumpSet(C),
     MarriageDeclared {
         player: PlayerId,
         suit: C::Suit,
@@ -36,10 +34,6 @@ pub enum SchnapsenClientEvent<C: CommonCard> {
     MarriagePointsAwarded {
         player: PlayerId,
         suit: C::Suit,
-        points: C::Score,
-    },
-    TrickPointsAwarded {
-        player: PlayerId,
         points: C::Score,
     },
     StockClosed {

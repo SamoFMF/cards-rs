@@ -3,6 +3,12 @@ use crate::PlayerId;
 #[derive(Copy, Clone, Debug)]
 pub enum Audience {
     Everyone,
-    Player(PlayerId),
-    Server,
+    Only(PlayerId),
+    Not(PlayerId),
+}
+
+#[derive(Copy, Clone, Debug)]
+pub struct TargetedEvent<E> {
+    pub audience: Audience,
+    pub event: E,
 }
