@@ -153,7 +153,6 @@ impl<C: CommonCard> TrumpState for SchnapsenHandState<C> {
 }
 
 impl<C: CommonCard> CloseStockState for SchnapsenHandState<C> {
-    type Card = C;
     type ClosedStockState = SchnapsenClosedStock;
 
     fn get_closed_state(&self) -> Option<&Self::ClosedStockState> {

@@ -113,6 +113,7 @@ impl<'a> SchnapsenViewProjector<'a> {
     ) -> TargetedEvent<SchnapsenViewEvent<SchnapsenCard>> {
         let event = match event {
             RoundEvent::Started { round } => SchnapsenViewEvent::RoundStarted { round: *round },
+            RoundEvent::NextDealer(dealer) => SchnapsenViewEvent::NextDealer(self.players[*dealer]),
             RoundEvent::HandCreated => SchnapsenViewEvent::HandStarted,
             RoundEvent::HandPointsAwarded { player, points } => {
                 SchnapsenViewEvent::HandPointsAwarded {

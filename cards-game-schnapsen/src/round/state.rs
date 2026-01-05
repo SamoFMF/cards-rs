@@ -81,7 +81,7 @@ impl<C: CommonCard, const N: usize> GameState for SchnapsenRoundState<C, N> {
     type Player = SchnapsenPlayer<C>;
 
     fn get_player_count(&self) -> usize {
-        todo!()
+        N
     }
 
     fn get_players(&self) -> &[Self::Player] {
@@ -120,6 +120,9 @@ impl<C: CommonCard + Deck, const N: usize> ApplyEvent<RoundEvent> for SchnapsenR
         match event {
             RoundEvent::Started { .. } => {
                 // todo: does this belong here?
+            }
+            RoundEvent::NextDealer(dealer) => {
+                self.dealer = *dealer;
             }
             RoundEvent::HandCreated => {
                 self.new_hand();
@@ -270,6 +273,16 @@ mod tests {
 
             assert_ne!(prev_hand_id, hand_id);
             assert_ne!(prev_cnt, cnt);
+        }
+
+        #[test]
+        fn test_next_dealer() {
+            let mut state: SchnapsenRoundState<SchnapsenCard, 2> = SchnapsenRoundState::new(123);
+            assert_eq!(0, state.dealer);
+
+            let event = RoundEvent::NextDealer(1);
+            state.apply_event(&event);
+            assert_eq!(1, state.dealer);
         }
 
         #[test]

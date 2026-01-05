@@ -7,6 +7,7 @@ use serde::Serialize;
 pub enum SchnapsenViewEvent<C: CommonCard> {
     // region:flow
     PlayerToMove(PlayerId),
+    NextDealer(PlayerId),
     // endregion
 
     // region:cards

@@ -55,7 +55,6 @@ pub trait TrumpState: GameState {
 }
 
 pub trait CloseStockState: GameState {
-    type Card: CommonCard;
     type ClosedStockState;
 
     fn is_closed(&self) -> bool {

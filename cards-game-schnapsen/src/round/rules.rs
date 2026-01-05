@@ -39,7 +39,7 @@ where
         + TrumpState<Card = SchnapsenCard, Player = P>
         + DeckState<Card = SchnapsenCard>
         + ActiveMarriageState<Suit = Suit>
-        + CloseStockState<Card = SchnapsenCard, ClosedStockState = SchnapsenClosedStock>,
+        + CloseStockState<ClosedStockState = SchnapsenClosedStock>,
 {
     type Card = SchnapsenCard;
     type Move = SchnapsenMove<SchnapsenCard>;
@@ -108,11 +108,15 @@ where
 
                     RoundOutcome::Over { winner }
                 } else {
-                    let event = RoundEvent::HandCreated;
-                    state.apply_event(&event);
-                    events.push(event.into());
+                    let hand_created_event = RoundEvent::HandCreated;
+                    state.apply_event(&hand_created_event);
+                    events.push(hand_created_event.into());
 
                     let dealer = get_next_player(state.get_dealer(), state.get_player_count());
+                    let next_dealer_event = RoundEvent::NextDealer(dealer);
+                    state.apply_event(&next_dealer_event);
+                    events.push(next_dealer_event.into());
+
                     let ctx = HandContext {
                         dealer,
                         rng_seed: state.get_seed(),

@@ -50,7 +50,7 @@ impl SchnapsenTrickLogic {
             + DeckState<Card = C>
             + TrickState<Card = C>
             + TrumpState<Card = C>
-            + CloseStockState<Card = C>,
+            + CloseStockState,
     {
         match state.get_current_player_idx() {
             Some(current_player) if player == current_player => {}

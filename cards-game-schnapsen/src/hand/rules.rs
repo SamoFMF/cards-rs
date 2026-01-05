@@ -39,6 +39,42 @@ impl SchnapsenHandRules {
             .all(|player| player.get_hand().is_empty())
     }
 
+    fn end_hand<P, S>(winner: usize, state: &S) -> Option<(usize, u8)>
+    where
+        P: PlayerState<Card = SchnapsenCard>,
+        S: GameState<Player = P> + CloseStockState<ClosedStockState = SchnapsenClosedStock>,
+    {
+        let points = state.get_players()[winner].get_points();
+        if points >= WIN_CONDITION {
+            let points = match state.get_closed_state() {
+                Some(closed_stock) => {
+                    if winner == closed_stock.player {
+                        Self::calculate_points(closed_stock.opponent_points)
+                    } else {
+                        Self::calculate_closed_stock_points(closed_stock.opponent_points)
+                    }
+                }
+                None => Self::calculate_points_for_winner(winner, state),
+            };
+
+            Some((winner, points))
+        } else if Self::is_hand_over(state) {
+            let (winner, points) = match state.get_closed_state() {
+                Some(closed_stock) => {
+                    let winner = get_next_player(closed_stock.player, state.get_player_count());
+
+                    let points = Self::calculate_closed_stock_points(closed_stock.opponent_points);
+
+                    (winner, points)
+                }
+                None => (winner, Self::calculate_points_for_winner(winner, state)),
+            };
+            Some((winner, points))
+        } else {
+            None
+        }
+    }
+
     fn calculate_points_for_winner<P, S>(winner: usize, state: &S) -> u8
     where
         P: PlayerState<Card = SchnapsenCard>,
@@ -116,7 +152,7 @@ where
         + TrumpState<Card = SchnapsenCard, Player = P>
         + DeckState<Card = SchnapsenCard>
         + ActiveMarriageState<Suit = Suit>
-        + CloseStockState<Card = SchnapsenCard, ClosedStockState = SchnapsenClosedStock>
+        + CloseStockState<ClosedStockState = SchnapsenClosedStock>
         + ApplyEvent<HandEvent<SchnapsenCard>>,
 {
     type Card = SchnapsenCard;
@@ -281,64 +317,31 @@ where
                             }
                         }
 
-                        let points = state.get_players()[winner].get_points();
-                        if points >= WIN_CONDITION {
-                            let points = match state.get_closed_state() {
-                                Some(closed_stock) => {
-                                    if winner == closed_stock.player {
-                                        Self::calculate_points(closed_stock.opponent_points)
-                                    } else {
-                                        Self::calculate_closed_stock_points(
-                                            closed_stock.opponent_points,
-                                        )
-                                    }
-                                }
-                                None => Self::calculate_points_for_winner(winner, state),
-                            };
+                        match Self::end_hand(winner, state) {
+                            Some((winner, points)) => {
+                                let hand_ended_event = HandEvent::Ended { winner, points };
+                                state.apply_event(&hand_ended_event);
+                                events.push(hand_ended_event);
 
-                            let hand_ended_event = HandEvent::Ended { winner, points };
-                            state.apply_event(&hand_ended_event);
-                            events.push(hand_ended_event);
-
-                            HandOutcome::Over { winner, points }
-                        } else if Self::is_hand_over(state) {
-                            let (winner, points) = match state.get_closed_state() {
-                                Some(closed_stock) => {
-                                    let winner = get_next_player(
-                                        closed_stock.player,
-                                        state.get_player_count(),
-                                    );
-
-                                    let points = Self::calculate_closed_stock_points(
-                                        closed_stock.opponent_points,
-                                    );
-
-                                    (winner, points)
-                                }
-                                None => (winner, Self::calculate_points_for_winner(winner, state)),
-                            };
-
-                            let hand_ended_event = HandEvent::Ended { winner, points };
-                            state.apply_event(&hand_ended_event);
-                            events.push(hand_ended_event);
-
-                            HandOutcome::Over { winner, points }
-                        } else {
-                            let player_event = HandEvent::PlayerToMove(winner);
-                            state.apply_event(&player_event);
-
-                            if !state.get_deck().is_empty() && !state.is_closed() {
-                                let deals = Self::draw_cards(winner, 1, state);
-                                let cards_dealt_event = HandEvent::CardsDealt {
-                                    deals: deals.clone(),
-                                };
-                                state.apply_event(&cards_dealt_event);
-                                events.push(cards_dealt_event);
+                                HandOutcome::Over { winner, points }
                             }
+                            None => {
+                                let player_event = HandEvent::PlayerToMove(winner);
+                                state.apply_event(&player_event);
 
-                            events.push(player_event);
+                                if !state.get_deck().is_empty() && !state.is_closed() {
+                                    let deals = Self::draw_cards(winner, 1, state);
+                                    let cards_dealt_event = HandEvent::CardsDealt {
+                                        deals: deals.clone(),
+                                    };
+                                    state.apply_event(&cards_dealt_event);
+                                    events.push(cards_dealt_event);
+                                }
 
-                            HandOutcome::InProgress
+                                events.push(player_event);
+
+                                HandOutcome::InProgress
+                            }
                         }
                     }
                     None => {
@@ -369,23 +372,15 @@ where
                     events.push(event);
                 }
 
-                // todo: same as when card is played
-                let points = state.get_mut_current_player().unwrap().get_points();
-                let outcome = if points >= WIN_CONDITION {
-                    state.set_current_player_idx(None);
-                    let event = HandEvent::Ended {
-                        winner: player,
-                        points,
-                    };
-                    state.apply_event(&event);
-                    events.push(event);
+                let outcome = match Self::end_hand(player, state) {
+                    Some((winner, points)) => {
+                        let hand_ended_event = HandEvent::Ended { winner, points };
+                        state.apply_event(&hand_ended_event);
+                        events.push(hand_ended_event);
 
-                    HandOutcome::Over {
-                        winner: player,
-                        points: 0,
-                    } // todo: points
-                } else {
-                    HandOutcome::InProgress
+                        HandOutcome::Over { winner, points }
+                    }
+                    None => HandOutcome::InProgress,
                 };
 
                 Ok(HandPlayResult { outcome, events })
