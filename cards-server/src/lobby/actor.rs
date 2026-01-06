@@ -70,23 +70,23 @@ impl<L: Lobby, G: Game> LobbyActor<L, G> {
     {
         let player_id = command.player_id;
         match command.action {
-            LobbyAction::Join => {
+            LobbyAction::Join(connection_id) => {
                 self.lobby.insert_player(player_id);
                 self.state
                     .connection_manager
-                    .subscribe(LOBBY_TOPIC, player_id);
+                    .subscribe(LOBBY_TOPIC, connection_id);
             }
-            LobbyAction::Leave => {
+            LobbyAction::Leave(connection_id) => {
                 self.lobby.remove_player(&player_id);
                 self.state
                     .connection_manager
-                    .unsubscribe(LOBBY_TOPIC, &player_id);
+                    .unsubscribe(LOBBY_TOPIC, &connection_id);
                 for room in self.lobby.list_rooms() {
                     self.send_room_event(room.id, RoomEvent::Leave(player_id))
                         .await;
                 }
             }
-            LobbyAction::CreateRoom => self.create_room::<R>(player_id).await,
+            LobbyAction::CreateRoom => self.create_room::<R>(player_id),
             LobbyAction::JoinRoom(room_id) => {
                 self.send_room_event(room_id, RoomEvent::Join(player_id))
                     .await
@@ -130,7 +130,7 @@ impl<L: Lobby, G: Game> LobbyActor<L, G> {
         }
     }
 
-    async fn create_room<R>(&mut self, owner_id: PlayerId)
+    fn create_room<R>(&mut self, owner_id: PlayerId)
     where
         R: Room<Game = G>,
     {

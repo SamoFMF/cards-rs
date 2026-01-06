@@ -1,6 +1,7 @@
+use crate::connection::ConnectionId;
+use crate::game::model::command::GameCommand;
 use crate::lobby::model::command::{LobbyAction, LobbyCommand};
 use crate::player_registry::model::event::PlayerRegistryEvent;
-use crate::room::model::command::{GameCommand, RoomCommand};
 use crate::server::state::AppState;
 use axum::body::Bytes;
 use axum::extract::ws::{Message, WebSocket};
@@ -21,7 +22,8 @@ use tokio::sync::mpsc;
 use tracing::{error, info};
 use uuid::Uuid;
 
-pub struct PlayerActor<G: Game> {
+pub struct ConnectionActor<G: Game> {
+    player_id: PlayerId,
     socket: Socket,
     who: SocketAddr,
     state: Arc<AppState<G>>,
@@ -32,22 +34,35 @@ struct Socket {
     receiver: SplitStream<WebSocket>,
 }
 
-impl<G: Game> PlayerActor<G> {
-    pub fn new(socket: WebSocket, who: SocketAddr, state: Arc<AppState<G>>) -> Self {
+impl<G: Game> ConnectionActor<G> {
+    pub fn new(
+        player_id: PlayerId,
+        socket: WebSocket,
+        who: SocketAddr,
+        state: Arc<AppState<G>>,
+    ) -> Self {
         let (sender, receiver) = socket.split();
         let socket = Socket { sender, receiver };
 
-        Self { socket, who, state }
+        Self {
+            player_id,
+            socket,
+            who,
+            state,
+        }
     }
 
     pub async fn run(mut self) {
-        let player_id = PlayerId(Uuid::new_v4());
-        info!(?player_id, ?self.who, "Player actor started");
+        let player_id = self.player_id;
+        let connection_id = ConnectionId(Uuid::new_v4());
+        info!(?player_id, ?connection_id, ?self.who, "Player actor started");
 
         // todo: move both channel/ws-related lines out of `run`
         let (tx, mut rx) = mpsc::unbounded_channel();
 
-        self.state.connection_manager.connect(player_id, tx);
+        self.state
+            .connection_manager
+            .connect(player_id, connection_id, tx);
 
         self.state
             .player_registry
@@ -60,7 +75,7 @@ impl<G: Game> PlayerActor<G> {
 
         loop {
             tokio::select! {
-                Some(Ok(msg)) = self.socket.receiver.next() => match self.handle_client_message(msg, player_id).await {
+                Some(Ok(msg)) = self.socket.receiver.next() => match self.handle_client_message(msg, player_id, connection_id).await {
                     Ok(ControlFlow::Break(_)) => {
                         break;
                     }
@@ -82,14 +97,14 @@ impl<G: Game> PlayerActor<G> {
             .command_tx
             .send(LobbyCommand {
                 player_id,
-                action: LobbyAction::Leave,
+                action: LobbyAction::Leave(connection_id),
             })
             .await
             .unwrap();
 
-        self.state.connection_manager.disconnect(&player_id);
+        self.state.connection_manager.disconnect(&connection_id);
 
-        info!(?player_id, ?self.who, "Player actor stopped");
+        info!(?player_id, ?connection_id, ?self.who, "Player actor stopped");
     }
 
     // todo: result, generic type for ClientMessage
@@ -97,6 +112,7 @@ impl<G: Game> PlayerActor<G> {
         &self,
         msg: Message,
         player_id: PlayerId,
+        connection_id: ConnectionId,
     ) -> Result<ControlFlow<()>, ()> {
         info!(?msg, "Received msg");
 
@@ -116,8 +132,8 @@ impl<G: Game> PlayerActor<G> {
         match msg {
             ClientMessage::Lobby(request) => {
                 let action = match request {
-                    LobbyRequest::Join => LobbyAction::Join,
-                    LobbyRequest::Leave => LobbyAction::Leave,
+                    LobbyRequest::Join => LobbyAction::Join(connection_id),
+                    LobbyRequest::Leave => LobbyAction::Leave(connection_id),
                 };
 
                 let command = LobbyCommand { player_id, action };
@@ -136,12 +152,19 @@ impl<G: Game> PlayerActor<G> {
                 self.state.lobby.command_tx.send(command).await.unwrap(); // todo
             }
             ClientMessage::Game(request) => {
-                let GameRequest { room_id, request } = request;
-                if let Some(room) = self.state.rooms.get(&room_id) {
+                // todo(3): remove game_id from GameRequest & get it from handler
+                let GameRequest { game_id, request } = request;
+                if let Some(game) = self.state.games.get(&game_id) {
                     match request {
+                        GameRoomRequest::Connect => {
+                            game.command_tx
+                                .send(GameCommand::Connect(connection_id))
+                                .await
+                                .unwrap();
+                        }
                         GameRoomRequest::Play(mv) => {
-                            room.command_tx
-                                .send(RoomCommand::Game(GameCommand::Play(player_id, mv)))
+                            game.command_tx
+                                .send(GameCommand::Play(player_id, mv))
                                 .await
                                 .unwrap();
                         }

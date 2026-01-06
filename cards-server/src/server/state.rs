@@ -1,8 +1,9 @@
+use crate::game::state::GameSenders;
 use crate::lobby::state::LobbyState;
 use crate::player_registry::state::PlayerRegistryState;
 use crate::room::state::RoomSenders;
 use crate::server::connection_manager::ConnectionManager;
-use cards_core::game::Game;
+use cards_core::game::{Game, GameId};
 use cards_core::room::RoomId;
 use dashmap::DashMap;
 
@@ -12,6 +13,7 @@ pub struct AppState<G: Game> {
     pub lobby: LobbyState,
     pub player_registry: PlayerRegistryState,
     pub rooms: DashMap<RoomId, RoomSenders<G::State, G::Move>>,
+    pub games: DashMap<GameId, GameSenders<G::State, G::Move>>,
 }
 
 impl<G: Game> AppState<G> {
@@ -21,6 +23,7 @@ impl<G: Game> AppState<G> {
             lobby,
             player_registry,
             rooms: DashMap::new(),
+            games: DashMap::new(),
         }
     }
 }

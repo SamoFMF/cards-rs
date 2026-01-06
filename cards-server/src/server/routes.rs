@@ -1,5 +1,5 @@
 use crate::server::state::AppState;
-use crate::{game, player, room};
+use crate::{connection, game, player, room};
 use axum::Router;
 use axum::http::HeaderValue;
 use axum::routing::{any, get};
@@ -23,7 +23,7 @@ pub fn server_routes<R: Room, G: Game>(state: Arc<AppState<G>>) -> Router {
 
 fn websocket_routes<R: Room, G: Game>(state: Arc<AppState<G>>) -> Router {
     Router::new()
-        .route("/", any(player::websocket::handler::<R, G>))
+        .route("/{id}", any(connection::websocket::handler::<R, G>))
         .with_state(state)
 }
 

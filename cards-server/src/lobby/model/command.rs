@@ -1,3 +1,4 @@
+use crate::connection::ConnectionId;
 use cards_core::{
     PlayerId,
     room::{RoomId, RoomSummary},
@@ -10,8 +11,8 @@ pub struct LobbyCommand {
 }
 
 pub enum LobbyAction {
-    Join,
-    Leave,
+    Join(ConnectionId),
+    Leave(ConnectionId),
 
     // todo: consider:
     //  - wrapping these room-specific variants together

@@ -5,6 +5,10 @@ use crate::audience::TargetedEvent;
 use serde::{Deserialize, Serialize};
 use std::error::Error;
 use std::fmt::Debug;
+use uuid::Uuid;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct GameId(pub Uuid);
 
 #[derive(Clone, Debug, Serialize)]
 pub struct GameMetadata {

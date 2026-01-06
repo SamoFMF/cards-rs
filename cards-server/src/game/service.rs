@@ -1,4 +1,5 @@
-use crate::room::model::command::{GameCommand, RoomCommand};
+use crate::game::model::command::GameCommand;
+use crate::room::model::command::RoomCommand;
 use crate::server::state::AppState;
 use cards_core::game::{Game, GameMetadata};
 use cards_core::room::RoomId;
